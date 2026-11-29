@@ -2009,13 +2009,11 @@ function docCard(n, [x, y, w, h], z, t) {
   g.fillStyle = hsl(hue, 0.07); g.fill();
   g.strokeStyle = top ? css("accent") : lit ? AGENT : hsl(hue, 0.45); g.lineWidth = top ? 2 : 1; g.stroke(); g.lineWidth = 1;
   if (tool && w >= 110) docFull(n);
-  const pad = Math.max(4, 9 * u), chip = w < 100 ? 0 : Math.max(10, 20 * u);  // a narrow card gives its glyph's room to its label
+  const pad = Math.max(4, 9 * u), chip = Math.max(6, Math.min(Math.max(10, 20 * u), w - 2 * pad - 2));  // the glyph always shows: a narrow card loses its label, not its icon
   g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
-  if (chip) {
-    g.beginPath(); g.roundRect(x + pad, y + pad, chip, chip, 5 * u); g.fillStyle = hsl(hue, 0.2); g.fill();
-    g.font = `${12 * u}px ${SANS}`; g.textAlign = "center"; g.fillStyle = hsl(hue, 1, 74);
-    g.fillText(GLYPH[n.kind] || "\u2022", x + pad + chip / 2, y + pad + chip * 0.72); g.textAlign = "left";
-  }
+  g.beginPath(); g.roundRect(x + pad, y + pad, chip, chip, 5 * u); g.fillStyle = hsl(hue, 0.2); g.fill();
+  g.font = `${12 * u}px ${SANS}`; g.textAlign = "center"; g.fillStyle = hsl(hue, 1, 74);
+  g.fillText(GLYPH[n.kind] || "\u2022", x + pad + chip / 2, y + pad + chip * 0.72); g.textAlign = "left";
   if (n.st) {  // the outcome as a corner dot
     g.fillStyle = n.st === "ok" ? "#3fb950" : "#f85149";
     g.beginPath(); g.arc(x + w - pad - 3 * u, y + pad + 4 * u, 3.4 * u, 0, 2 * Math.PI); g.fill();
