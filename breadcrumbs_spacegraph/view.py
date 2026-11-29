@@ -214,6 +214,7 @@ MODEL_USAGE_COLS = ("session_id", "model", "task", "estimated_cost_usd", "actual
 # The only columns that calendar() reads from state.db: ids, the channel (how the chat was made) and three times.
 CAL_COLS = ("id", "parent_session_id", "created_source", "started_at", "ended_at", "last_activity_at")
 CAL_MAX = 1000  # sessions in one answer of calendar()
+CAL_DB_DRIFT_MAX = 86400  # seconds: how far state.db's end may differ from the last crumb before the index wins
 
 
 # group: where the number is recorded. units: the context units in which it has a position (a number with no position
@@ -2081,13 +2082,17 @@ class View(Reader):
                 if not sid or self._hidden(sid):
                     continue
                 rec = (db or {}).get(sid) or {}
-                t0 = rec.get("started_at") or None
+                edge0, edge1 = self._edge_ts(ref, False), self._edge_ts(ref, True)
+                db0 = rec.get("started_at") or None
                 ends = [x for x in (rec.get("ended_at"), rec.get("last_activity_at")) if x]
-                t1 = max(ends) if ends else None
-                if t0 is None:
-                    t0 = self._edge_ts(ref, False) or None
-                if t1 is None:
-                    t1 = self._edge_ts(ref, True) or None
+                db1 = max(ends) if ends else None
+                # Breadcrumb's own index is the source of truth for when a chat ran. state.db is
+                # optional and can carry a maintenance stamp on every session (all ended_at set to
+                # one recent instant), which used to draw a 13-day idle gap as one continuous band.
+                # Trust db1 only when it is no more than a day past the last crumb (or there is no
+                # crumb); a far-future stamp is not activity. An explicit earlier end still wins.
+                t0 = db0 or edge0 or None
+                t1 = db1 if db1 is not None and (edge1 is None or db1 <= edge1 + CAL_DB_DRIFT_MAX) else edge1
                 if t0 is None:
                     t0 = t1
                 if t1 is None or t1 < t0:
