@@ -646,6 +646,19 @@ def _put_rcpt(acc, key, v, ts, rid):
             cell.src[1].append(rid)
 
 
+def window_of(t0, t1):
+    """The time scope of a request, (t0, t1) in seconds with t1 after t0, or None for no scope. Both ends or neither: a half
+    scope is an error, as is an end that is not after the start (ValueError, which the server answers as 400)."""
+    if t0 in (None, "") and t1 in (None, ""):
+        return None
+    if t0 in (None, "") or t1 in (None, ""):
+        raise ValueError("t0 and t1: both ends of the time scope, or neither")
+    a, b = float(t0), float(t1)
+    if not (math.isfinite(a) and math.isfinite(b)) or b <= a:
+        raise ValueError("t0 and t1: seconds, with t1 after t0")
+    return a, b
+
+
 class _Measures:
     """One answer of View.measures. It reads state.db, ace.log, usage.log, the receipts and the store, and writes nothing.
 
@@ -655,8 +668,9 @@ class _Measures:
       family   the rows: lineage() for sessions, expand() for the crumbs in a session; a fact names its row by key.
       family inclusion  fact_rows(): self is the row's own number, incl is the row plus every member that it includes."""
 
-    def __init__(self, view, roots, unit, sid, want, codebase, branch, incl, lines, limit, names=False):
+    def __init__(self, view, roots, unit, sid, want, codebase, branch, incl, lines, limit, names=False, window=None):
         self.v, self.roots, self.unit, self.focus, self.want = view, roots, unit, sid, want
+        self.window = window  # (t0, t1) seconds, t1 exclusive, or None: the time scope of the page (View.measures)
         self.codebase, self.branch, self.lines_of_family, self.want_lines, self.limit = codebase, branch, incl, lines, limit
         self.names = names  # True: the label of a chat (and of a span) holds its cue words; False: a quick label, see quick()
         self.agg = {m["key"]: m["agg"] for m in MEASURES}
@@ -784,13 +798,21 @@ class _Measures:
                                         "label": br if br != "none" else "no branch", "n": tree[cb][br], "codebase": cb,
                                         "branch": br})
 
+    def in_window(self, s):
+        """Whether a session ran in the time scope: its times overlap [t0, t1). With no scope every session does; with one, a
+        session with no time at all does not."""
+        if self.window is None:
+            return True
+        a, b = s["t0"], s["t1"]
+        return a is not None and a < self.window[1] and (b if b is not None else a) >= self.window[0]
+
     def lineage(self):
         """The rows of the top level: the sessions of the scope in a tree (a session under the one it continues, branches
         from, or was delegated by), the newest root first. With a unit of turn, request or event: the focus session."""
         S = self.S
         keep = [self.focus] if self.unit != "time" else \
             [sid for sid, s in S.items() if (not self.codebase or s["cb"] == self.codebase)
-             and (not self.branch or s["br"] == self.branch)]
+             and (not self.branch or s["br"] == self.branch) and self.in_window(s)]
         ks = set(keep)
         self.kids, top = {sid: [] for sid in keep}, []
         for sid in keep:
@@ -856,6 +878,9 @@ class _Measures:
                 stamps += [r["ts"] for r in self.use_by.get(sid, ())]
                 if s["ref"]:
                     stamps += [e["ts"] for e in self.events_of(sid)]
+            if self.window is not None:  # the scope is the axis: its columns run from its start to its end, whatever the data
+                lo, hi = self.window
+                stamps = [lo, max(lo, hi - 1)]
             if not stamps:
                 return
             self.kind, starts = time_buckets(min(stamps), max(stamps))
@@ -908,7 +933,9 @@ class _Measures:
         if ts is None or not self.starts:
             return None
         i = bisect.bisect_right(self.starts, ts) - 1
-        return None if i < 0 else min(i, len(self.starts) - 1)
+        if i < 0 or (self.window is not None and ts >= self.window[1]):  # before the first column, or after the scope's end
+            return None
+        return min(i, len(self.starts) - 1)
 
     def ctx_log(self, row, kind):  # a line of usage.log or ace.log
         if self.unit == "time":
@@ -1484,15 +1511,21 @@ class View(Reader):
             last = used.get(n["id"], (None,))[0]
             n["heat"] = round(0.5 ** (max(0.0, now - last) / HEAT_HALF), 4) if last else 0.0
 
-    def graph(self, root=None, limit=300):
+    def graph(self, root=None, limit=300, t0=None, t1=None):
         """Nodes and edges. No root: the sessions that moved last, joined where they share cue words.
-        A root: the crumb and its parts, one level (its summary first, if it has one)."""
+        A root: the crumb and its parts, one level (its summary first, if it has one).
+        t0, t1 (seconds, both or neither): the time scope of the page. With no root, only the sessions that ran in [t0, t1) are
+        listed (chosen before the limit of 300); a root is not cut by it."""
+        window = window_of(t0, t1)
         with self.lock:
             if root is None:
-                names = [n for n in self.refs.names() if n.startswith("sess-")]
-                moved = {n: os.stat(os.path.join(self.refs.path, n)).st_mtime_ns for n in names}
-                names.sort(key=lambda n: (moved[n], n), reverse=True)
-                refs = [self.refs.get(n) for n in names[:limit]]
+                if window is None:
+                    names = [n for n in self.refs.names() if n.startswith("sess-")]
+                    moved = {n: os.stat(os.path.join(self.refs.path, n)).st_mtime_ns for n in names}
+                    names.sort(key=lambda n: (moved[n], n), reverse=True)
+                    refs = [self.refs.get(n) for n in names[:limit]]
+                else:
+                    refs = [ref for ref, _ in self._newest(limit, window)[0]]
                 nodes = [n for n in (self._info(r, cues=True) for r in refs if r) if not self._hidden(n["session"])]
                 edges, d = cue_edges(nodes), self.level
                 # That two sessions share words is a number (the weight of the edge): it shows from level 2. Which words
@@ -1716,7 +1749,7 @@ class View(Reader):
                     reg["by"][name] += b
             return {"session": sid, "at": at, "sets": sets, "regions": [regions[k] for k in sorted(regions)]}
 
-    def ace(self, sid=None, per=0):
+    def ace(self, sid=None, per=0, t0=None, t1=None):
         """The size of the context over time, from <root>/ace.log (ACE's own record of every request).
         current: the session of the newest line; session: the one shown (sid, else the current one; a log line
         holds a prefix of the session id, so sid matches by prefix; "" when the log has none of it).
@@ -1724,11 +1757,16 @@ class View(Reader):
         request before ACE, sent the request after it, seen the model's own count of what was sent. A fold shows
         as a point whose act is fold (or ratchet, when the target rose in place of a fold) and a drop of sent.
         candles: open, high, low, close of sent over runs of `per` requests. mix: the last request split into
-        base, layer, exact and held. all: the totals of every session in the log (ace_totals). Reads only."""
+        base, layer, exact and held. all: the totals of every session in the log (ace_totals). Reads only.
+        t0, t1: the time scope of the page (seconds, t1 exclusive; both or neither). Only the requests in [t0, t1) count: the
+        points, the candles, the mix, the totals of every session and the leases are made from them, and a session with no
+        request in the scope is not in the answer."""
+        window = window_of(t0, t1)
         with self.lock:
             by = {}
             for r in ace_requests(self.base):
-                by.setdefault(r["sess"], []).append(r)
+                if window is None or window[0] <= r["ts"] < window[1]:
+                    by.setdefault(r["sess"], []).append(r)
             by.pop("-", None)  # a request that no session owns
             for sess in [s for s in by if self._hidden(s, True)]:  # a line holds the first characters of the id
                 del by[sess]
@@ -1740,9 +1778,9 @@ class View(Reader):
             pts = series.get(hit, [])
             return {"current": newest, "session": hit, "target": next((p["target"] for p in reversed(pts) if p["target"]), None),
                     "points": pts, "candles": ace_candles(pts, per), "mix": ace_mix(pts), "all": ace_totals(series),
-                "leases": self.leases_of(hit)}
+                "leases": self.leases_of(hit, window)}
 
-    def leases_of(self, hit):
+    def leases_of(self, hit, window=None):
         """The cache of the session that the size view shows, as leases (usage.log, main requests; breadcrumbs/usage.py
         leases). items: one per lease in the order written, with LEASE_KEYS and side; marks: one per request in the
         order that they began, with MARK_KEYS, n (the number of the request in its turn) and side. side: the second
@@ -1750,13 +1788,15 @@ class View(Reader):
         lasts after its last read (read off its requests); now: the time of this answer (a lease that ends after it is
         open); steps: [[prompt size, times]] where the price of the model steps up, and by how much for a cache write;
         sides: {side: {requests, write_tok, store_usd}}; totals: lease_totals (the money at the price port's rates).
-        hit is the session id of ace.log, which may be a prefix of the full id. Reads only."""
+        hit is the session id of ace.log, which may be a prefix of the full id. window: (t0, t1), the requests of usage.log
+        from t0 up to t1 only. Reads only."""
         now = time.time()
         if not hit:
             return {"ttl": LEASE_TTL, "now": now, "items": [], "marks": [], "steps": [], "sides": {}, "totals": None}
         by = {}
         for r in usage_requests(self.base):
-            by.setdefault(r["sess"], []).append(r)
+            if window is None or window[0] <= r["ts"] < window[1]:
+                by.setdefault(r["sess"], []).append(r)
         rows = [r for sid, rs in by.items() if sid.startswith(hit) or hit.startswith(sid) for r in rs]
         found, marks, orphan = usage_leases(rows, now=now)
         by_req = {r["req"]: r for r in rows if r["req"]}
@@ -1784,14 +1824,18 @@ class View(Reader):
         return {"ttl": found[0]["ttl"] if found else LEASE_TTL, "now": now, "items": items, "marks": out,
                 "steps": sorted(steps.items()), "sides": sides, "totals": lease_totals(found, marks, orphan)}
 
-    def evidence(self, sid=None, harness=""):
+    def evidence(self, sid=None, harness="", t0=None, t1=None):
         """The evidence QR of the harness box: where() as one compact line, cut into codes that each hold what one QR holds (a
         chain "i/n|..." when it is longer). {"text": the line, "parts": [one matrix per code, as rows of 0 and 1]}.
-        The line has names, paths, ids and numbers only: no crumb text and no token."""
+        The line has names, paths, ids and numbers only: no crumb text and no token. t0, t1 (the time scope of the page): the line
+        names it as "window" [from, to) in local ISO times, so a picture of the view says which dates it was made for."""
         from . import qr
         info = self.where(sid)
         if harness:
             info["harness"] = harness
+        window = window_of(t0, t1)
+        if window is not None:
+            info["window"] = [time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t)) for t in window]
         text = "breadcrumbs-where/1 " + json.dumps(info, separators=(",", ":"), sort_keys=True, ensure_ascii=False)
         return {"text": text, "json": info, "parts": [qr.rows(qr.encode(p, "M")) for p in qr.chain(text, "M")]}
 
@@ -1861,7 +1905,7 @@ class View(Reader):
         return w
 
     def measures(self, root=None, unit="time", sid="", m=None, codebase="", branch="", incl=False, lines=False,
-                 limit=ROWS_MAX, names=False):
+                 limit=ROWS_MAX, names=False, t0=None, t1=None):
         """Numbers with four independent keys, as one fact table that the page pivots. The view never puts two keys in one
         visual channel: scope is a control, context is the column axis, family is the row axis, inclusion is a toggle.
 
@@ -1901,6 +1945,10 @@ class View(Reader):
         A fact of a ratio has two more items, the parts [numerator, denominator] of self (or None) and of incl; a total of a
         ratio has one more, its parts. A ratio with no number in self or in incl has no fact, and no total.
 
+        t0, t1: the time scope of the page (seconds, t1 exclusive; both or neither). With a unit of time, only the sessions that ran
+        in [t0, t1) are rows, and the columns are the hours (the scope spans 72 hours or fewer) or days of the scope itself; a
+        number outside it has no cell. The units of turn, request and event are one chat and take no scope.
+
         m: the measures to compute, "a,b" (default: every measure that does not walk; "all": every measure; "none": no
         facts). A measure walks when it is read from the crumb tree of every chat (dims.measure[].walks): that is the size.
         It reads the crumbs and the spines of every chat (a few seconds for a store of 23 MB), so the default leaves it out;
@@ -1921,7 +1969,7 @@ class View(Reader):
                 raise ValueError("m: unknown measure %s" % ", ".join(sorted(want - set(MEASURE))))
         roots = [k for k in root.split("|") if k] if isinstance(root, str) else list(root or [])
         return _Measures(self, roots, unit, sid or "", want, codebase or "", branch or "", bool(incl), bool(lines),
-                         max(1, min(ROWS_MAX, int(limit))), bool(names)).run()
+                         max(1, min(ROWS_MAX, int(limit))), bool(names), window_of(t0, t1)).run()
 
     def labels(self, refs):
         """The full label (the kind, then three cue words: see label()) of each crumb in refs, {ref: label}, at most LABELS_MAX
@@ -2052,8 +2100,52 @@ class View(Reader):
             c = self.crumb_or_none(c.kids[-1 if last else 0])
         return c.meta.get("ts") if c is not None else None
 
-    def calendar(self, limit=CAL_MAX):
-        """When each session of the map ran, for the calendar layout (a day planner: one band for each day, one block for each
+    def _times(self, ref, db):
+        """(t0, t1, parent, how, crumb, sid) of a session crumb: the times of its row of state.db (see calendar()), else the time
+        of its first (or last) leaf. sid is "" for a crumb that holds no session id."""
+        c = self.crumb_or_none(ref) if ref else None
+        sid = c.meta.get("sess", "") if c is not None else ""
+        rec = (db or {}).get(sid) or {}
+        t0 = rec.get("started_at") or None
+        ends = [x for x in (rec.get("ended_at"), rec.get("last_activity_at")) if x]
+        t1 = max(ends) if ends else None
+        if t0 is None:
+            t0 = self._edge_ts(ref, False) or None
+        if t1 is None:
+            t1 = self._edge_ts(ref, True) or None
+        if t0 is None:
+            t0 = t1
+        if t1 is None or t1 < t0:
+            t1 = t0
+        parent = rec.get("parent_session_id") or None
+        return (None if t0 is None else float(t0), None if t1 is None else float(t1), parent if parent != sid else None,
+                rec.get("created_source") or None, c, sid)
+
+    def _newest(self, limit, window=None):
+        """The session crumbs of the map, newest moved first, as [(ref, times)] of at most `limit`; times is _times(ref, db).
+        With a window (t0, t1): only the sessions that ran in it, chosen before the limit, so an old week still has its chats.
+        Hidden sessions are left out."""
+        db = read_times(statedb.locate(self.root), self.db_connect)
+        names = [n for n in self.refs.names() if n.startswith("sess-")]
+        moved = {n: os.stat(os.path.join(self.refs.path, n)).st_mtime_ns for n in names}
+        names.sort(key=lambda n: (moved[n], n), reverse=True)
+        out = []
+        for name in names:
+            if len(out) >= limit:
+                break
+            ref = self.refs.get(name)
+            if not ref:
+                continue
+            t = self._times(ref, db)
+            if not t[5] or self._hidden(t[5]):
+                continue
+            if window is not None and not (t[0] is not None and t[0] < window[1] and t[1] >= window[0]):
+                continue
+            out.append((ref, t))
+        return out, db, len(names)
+
+    def calendar(self, limit=CAL_MAX, t0=None, t1=None):
+        """When each session of the map ran, for the calendar layout (a continuous day planner: one time axis, one block for each
         session). The sessions are the ones that graph() lists (the session crumbs that moved last), at most `limit`. Answer:
         {sessions: [{id, sid, title, t0, t1, parent, how}], has_db, total, capped}, newest start first. It costs a read of a
         few columns and a few crumbs; graph() reads the cue words of every session, which is a read of all the text (39 s for
@@ -2066,38 +2158,20 @@ class View(Reader):
           parent  the session id that this chat continues or was delegated by (sessions.parent_session_id), or None. It can
                   name a chat that the map does not show.
           how     sessions.created_source (cli, subagent, ...), or None.
-        has_db says whether the profile has a state.db with sessions. Reads CAL_COLS of state.db and a few crumbs. Writes nothing."""
-        db = read_times(statedb.locate(self.root), self.db_connect)
+        t0, t1 (the request's, seconds; both or neither): the time scope of the page. Only the sessions that ran in [t0, t1)
+        are listed, and the limit counts those; total is the number of sessions of the map, capped says that more than `limit`
+        sessions of the scope were left out. has_db says whether the profile has a state.db with sessions. Reads CAL_COLS of
+        state.db and a few crumbs. Writes nothing."""
+        window = window_of(t0, t1)
         limit = max(1, min(CAL_MAX, int(limit)))
         with self.lock:
-            names = [n for n in self.refs.names() if n.startswith("sess-")]
-            moved = {n: os.stat(os.path.join(self.refs.path, n)).st_mtime_ns for n in names}
-            names.sort(key=lambda n: (moved[n], n), reverse=True)
+            found, db, total = self._newest(limit + 1, window)
             out = []
-            for name in names[:limit]:
-                ref = self.refs.get(name)
-                c = self.crumb_or_none(ref) if ref else None
-                sid = c.meta.get("sess", "") if c is not None else ""
-                if not sid or self._hidden(sid):
-                    continue
-                rec = (db or {}).get(sid) or {}
-                t0 = rec.get("started_at") or None
-                ends = [x for x in (rec.get("ended_at"), rec.get("last_activity_at")) if x]
-                t1 = max(ends) if ends else None
-                if t0 is None:
-                    t0 = self._edge_ts(ref, False) or None
-                if t1 is None:
-                    t1 = self._edge_ts(ref, True) or None
-                if t0 is None:
-                    t0 = t1
-                if t1 is None or t1 < t0:
-                    t1 = t0
-                parent = rec.get("parent_session_id") or None
-                out.append({"id": ref, "sid": sid, "title": disclosure.title(title_of(self.store, c), self.level, c.public), "t0": None if t0 is None else float(t0),
-                            "t1": None if t1 is None else float(t1), "parent": parent if parent != sid else None,
-                            "how": rec.get("created_source") or None})
+            for ref, (a, b, parent, how, c, sid) in found[:limit]:
+                out.append({"id": ref, "sid": sid, "title": disclosure.title(title_of(self.store, c), self.level, c.public),
+                            "t0": a, "t1": b, "parent": parent, "how": how})
         out.sort(key=lambda s: (-(s["t0"] or 0), s["sid"]))
-        return {"sessions": out, "has_db": db is not None, "total": len(names), "capped": len(names) > limit}
+        return {"sessions": out, "has_db": db is not None, "total": total, "capped": len(found) > limit}
 
 
 def open_view(root):
@@ -2112,7 +2186,7 @@ def hide_of(root):
 
 
 API = {
-    "/api/graph": lambda v, q: v.graph(root=q.get("root") or None),
+    "/api/graph": lambda v, q: v.graph(root=q.get("root") or None, t0=q.get("t0"), t1=q.get("t1")),
     "/api/crumb": lambda v, q: v.crumb(q["id"], min(1.0, max(0.0, float(q.get("level", "0.25"))))),
     "/api/find": lambda v, q: v.find(q.get("q", ""), max(1, min(50, int(q.get("n", "8"))))),  # k is the token
     "/api/trail": lambda v, q: v.trail(),
@@ -2120,7 +2194,7 @@ API = {
     "/api/session": lambda v, q: v.session(q["sid"]),
     "/api/context": lambda v, q: v.context(q["sid"]),
     "/api/venn": lambda v, q: v.venn(q["sid"], q.get("at") or None),
-    "/api/ace": lambda v, q: v.ace(q.get("sid") or None, max(0, min(500, int(q.get("per", "0"))))),
+    "/api/ace": lambda v, q: v.ace(q.get("sid") or None, max(0, min(500, int(q.get("per", "0")))), q.get("t0"), q.get("t1")),
 }
 # Routes of the explorer page only. API is the table that the desktop dashboard mirrors (tests/test_dashboard.py pins the two
 # to the same routes), so a route that the dashboard does not have lives here. To give the dashboard the numbers of the
@@ -2128,11 +2202,12 @@ API = {
 EXPLORER_API = {
     "/api/measures": lambda v, q: v.measures(q.get("root") or None, q.get("unit", "time"), q.get("sid", ""), q.get("m"),
                                              q.get("codebase", ""), q.get("branch", ""), q.get("incl") == "1",
-                                             q.get("lines") == "1", int(q.get("limit", ROWS_MAX)), q.get("names") == "1"),
+                                             q.get("lines") == "1", int(q.get("limit", ROWS_MAX)), q.get("names") == "1",
+                                             q.get("t0"), q.get("t1")),
     "/api/measures/labels": lambda v, q: v.labels([r for r in q.get("refs", "").split("|") if r]),  # {ref: full label}
-    "/api/calendar": lambda v, q: v.calendar(int(q.get("limit", CAL_MAX))),  # when each session ran: the calendar layout of the map
+    "/api/calendar": lambda v, q: v.calendar(int(q.get("limit", CAL_MAX)), q.get("t0"), q.get("t1")),  # when each session ran: the calendar layout of the map
     "/api/where": lambda v, q: v.where(q.get("sid") or None),  # the evidence QR of the harness box: store, scope, profile, folder, chat
-    "/api/qr": lambda v, q: v.evidence(q.get("sid") or None, q.get("h") or ""),  # the codes of the evidence line (view.evidence)
+    "/api/qr": lambda v, q: v.evidence(q.get("sid") or None, q.get("h") or "", q.get("t0"), q.get("t1")),  # the codes of the evidence line (view.evidence)
     "/api/harness": lambda v, q: harness_info(q.get("h") or None),  # the program of this view and the icons: the mark beside the brand
     "/api/settings": lambda v, q: v.settings("get", q),
     "/api/changes": lambda v, q: v.changes(),  # the live page: which of its data changed (store, logs, this chat's config)

@@ -128,7 +128,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #disclose-lock{height:36px;width:100%;margin-top:4px}
 #disclose-log{margin-top:8px;color:var(--dim);font-size:11.5px}
 #disclose-log pre{margin:6px 0 0;max-height:120px;overflow:auto;font:10.5px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
-#disclose-banner{position:fixed;top:72px;left:0;right:0;height:30px;z-index:6;display:flex;align-items:center;gap:9px;padding:0 14px;
+#disclose-banner{position:fixed;top:102px;left:0;right:0;height:30px;z-index:6;display:flex;align-items:center;gap:9px;padding:0 14px;
   background:#5c1a1d;color:#ffe3e3;border-bottom:1px solid #e5484d;font-size:12.5px;white-space:nowrap;overflow:hidden}
 #disclose-banner[hidden]{display:none}
 #disclose-banner span{overflow:hidden;text-overflow:ellipsis}
@@ -150,6 +150,32 @@ svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stro
   border:1px solid var(--line2);border-radius:7px;background:var(--bg);color:var(--dim)}
 #find:focus-within{border-color:rgba(91,156,255,.6)}
 #q{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--fg);font:inherit}
+#scopebar{position:fixed;top:72px;left:0;right:0;height:30px;display:flex;align-items:center;gap:6px;padding:0 10px;z-index:4;background:var(--panel);border-bottom:1px solid var(--line);font-size:12px}
+#scopebar .sb{height:26px;min-width:28px;padding:0 8px;border-radius:7px;border:1px solid var(--line2);color:var(--dim);background:var(--card);text-align:center}
+#scopebar .sb:hover:not(:disabled){color:var(--fg);border-color:rgba(91,156,255,.6)}
+#scopebar .sb:disabled{opacity:.35;cursor:not-allowed}
+#scopebar .sb.on{background:color-mix(in srgb,var(--accent) 24%,var(--card));color:var(--fg);border-color:var(--accent)}
+#scopebar #scopename{min-width:190px;padding:0 12px;color:var(--fg);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+#scopebar .gap{width:10px}
+#scopebar #scopen{margin-left:auto;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scn{display:none;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:-1px;flex:none}  /* a dot: this panel shows the dates of the scope row only; the label's title names them */
+body.scoped .scn{display:inline-block}
+#scopebtn small{display:none;font-size:11px;font-weight:600;color:var(--fg)}
+@media (min-width:1401px){#scopebtn small{display:inline}}
+#scope-panel{position:fixed;top:104px;left:12px;z-index:32;width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 128px);overflow:auto;padding:14px;border:1px solid var(--line2);border-radius:10px;background:var(--card);box-shadow:0 8px 28px #000a}
+#scope-panel[hidden]{display:none}
+#scope-panel header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#scope-panel h3{margin:0;font-size:14px}
+#scope-panel .x{margin-left:auto;width:32px;height:32px;border-radius:6px;color:var(--dim);text-align:center;font-size:18px}
+#scope-panel .x:hover{background:rgba(255,255,255,.06);color:var(--fg)}
+#scope-panel .note{color:var(--dim);font-size:11.5px;margin:0 0 10px}
+#scope-panel .row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+#scope-panel .row .btn{height:34px;padding:0 12px}
+#scope-panel .row .btn.on{background:color-mix(in srgb,var(--accent) 24%,var(--card));border-color:var(--accent)}
+#scope-panel label{display:flex;flex-direction:column;gap:3px;color:var(--dim);font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+#scope-panel input[type=date]{height:34px;padding:0 8px;border:1px solid var(--line2);border-radius:6px;background:var(--bg);color:var(--fg);font:13px var(--mono);color-scheme:dark}
+#scope-panel .status{color:#8bd5ca;font-size:11.5px;min-height:16px;margin:4px 0 0}
+#scope-panel .status.bad{color:#f38ba8}
 #trail{position:fixed;top:42px;left:0;right:0;height:30px;display:flex;align-items:center;padding:0 14px;z-index:4;
   border-bottom:1px solid var(--line);background:var(--bg);color:var(--dim);font-size:12.5px;white-space:nowrap;overflow:hidden}
 #trail a{cursor:pointer;color:var(--dim);overflow:hidden;text-overflow:ellipsis}
@@ -171,7 +197,7 @@ canvas{display:block;width:100vw;height:100vh}
 .btn{height:28px;padding:0 12px;border-radius:7px;border:1px solid var(--line2);background:var(--card)}
 .btn:hover{border-color:rgba(91,156,255,.6)}
 /* the side panel: the text of the crumb or the event that was picked */
-#side{position:fixed;top:var(--top,72px);right:0;width:380px;bottom:24px;display:none;flex-direction:column;z-index:4;
+#side{position:fixed;top:var(--top,102px);right:0;width:380px;bottom:24px;display:none;flex-direction:column;z-index:4;
   background:var(--panel);border-left:1px solid var(--line)}
 #side.on{display:flex}
 #side header{display:flex;align-items:center;gap:8px;padding:12px 14px 6px}
@@ -298,7 +324,7 @@ canvas{display:block;width:100vw;height:100vh}
 .tk table.tbl td,.tk table.tbl th{padding:1px 10px 1px 0;text-align:right;font-weight:400;font-variant-numeric:tabular-nums}
 .tk table.tbl th{color:var(--dim)}
 /* measures: a matrix of numbers by scope, context, family and inclusion; it takes the place of the map while it is on */
-#mea{position:fixed;top:var(--top,72px);left:0;right:var(--mear,0px);bottom:24px;display:none;flex-direction:column;z-index:4;background:var(--bg)}
+#mea{position:fixed;top:var(--top,102px);left:0;right:var(--mear,0px);bottom:24px;display:none;flex-direction:column;z-index:4;background:var(--bg)}
 #mea.on{display:flex}
 body:has(#mea.on) #side{z-index:6}
 #meab{display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px 16px;padding:7px 14px 7px;border-bottom:1px solid var(--line);background:var(--panel);flex:none}
@@ -390,15 +416,34 @@ body:has(#mea.on) #side{z-index:6}
   <div id="brand"><button id="brandmark" title="Breadcrumbs settings" aria-label="Open Breadcrumbs settings"><svg viewBox="0 0 58 58" aria-hidden="true"><g fill="#0b0b0d"><circle cx="12" cy="44" r="5"/><circle cx="26" cy="34" r="5"/><circle cx="38" cy="22" r="5.5"/><circle cx="48" cy="10" r="6"/></g></svg></button><span>breadcrumbs</span><span id="brandlinks"><a id="agency-pages" href="https://breadcrumbs-agency.github.io/" target="_blank" rel="noopener" title="Breadcrumbs Agency GitHub Pages">agency pages</a><a id="agency-repo" href="https://github.com/breadcrumbs-agency/breadcrumbs-codex" target="_blank" rel="noopener" title="Breadcrumbs Codex repository">repo</a></span><span id="harness" hidden><img id="hicon" alt="" width="20" height="20"><span id="hname"></span><span id="hlinks"><a id="hpages" target="_blank" rel="noopener" title="Harness GitHub Pages">pages</a><a id="hrepo" target="_blank" rel="noopener" title="Harness repository">repo</a></span></span></div>
   <button class="tool" id="disclose" hidden aria-haspopup="dialog"></button>
   <button class="tool" id="home" title="All sessions"><svg class="i" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Overview</button>
-  <label class="tool"><input type="checkbox" id="ctxon"><svg class="i" viewBox="0 0 16 16"><path d="M2 4h7M5 8h9M2 12h5"/></svg>Context</label>
-  <label class="tool"><input type="checkbox" id="trkon"><svg class="i" viewBox="0 0 16 16"><path d="M2 13V3M2 13h12M4 10l3-3 2 2 4-5"/></svg>Size</label>
-  <label class="tool" title="Measures: numbers by scope, context, family and inclusion, with where each one came from"><input type="checkbox" id="meaon"><svg class="i" viewBox="0 0 16 16"><path d="M3 14V8M7 14V3M11 14V6M15 14V10"/></svg>Measures</label>
+  <label class="tool"><input type="checkbox" id="ctxon"><svg class="i" viewBox="0 0 16 16"><path d="M2 4h7M5 8h9M2 12h5"/></svg>Context<small class="scn"></small></label>
+  <label class="tool"><input type="checkbox" id="trkon"><svg class="i" viewBox="0 0 16 16"><path d="M2 13V3M2 13h12M4 10l3-3 2 2 4-5"/></svg>Size<small class="scn"></small></label>
+  <label class="tool" title="Measures: numbers by scope, context, family and inclusion, with where each one came from"><input type="checkbox" id="meaon"><svg class="i" viewBox="0 0 16 16"><path d="M3 14V8M7 14V3M11 14V6M15 14V10"/></svg>Measures<small class="scn"></small></label>
   <label class="tool"><input type="checkbox" id="follow"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/></svg>Follow the agent</label>
   <button class="tool" id="rec" title="Record the graph from inception: the map is cleared and built again while the canvas is captured to a video file. Press again to stop."><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="currentColor"/><circle cx="8" cy="8" r="6"/></svg>Record</button>
   <div id="lay"></div>
   <div id="agent"></div>
   <div id="find"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input id="q" placeholder="Find in memory"></div>
 </div>
+<div id="scopebar" role="toolbar" aria-label="The dates that every view shows">
+  <button class="sb" id="scopeback" title="Earlier: the window before this one ([)" aria-label="Earlier">&#9664;</button>
+  <button class="sb" id="scopename" title="Choose the dates (double-click the calendar does the same)"><svg class="i" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg><span id="scopetext"></span></button>
+  <button class="sb" id="scopefwd" title="Later: the window after this one (])" aria-label="Later">&#9654;</button>
+  <button class="sb" id="scopenow" title="The same grain, at the unit that holds now">Now</button>
+  <span class="gap"></span>
+  <span id="scopegr"></span>
+  <span id="scopen"></span>
+</div>
+<section id="scope-panel" hidden role="dialog" aria-label="Dates">
+  <header><h3>Dates</h3><button class="x" id="scope-close" title="Close" aria-label="Close">&times;</button></header>
+  <div class="note">One scope for this page. The layouts, Context, Size and Measures show only what ran inside it, and the evidence code says which dates it was made for.</div>
+  <div class="row" id="scope-grains"></div>
+  <div class="row"><label>From<input type="date" id="scope-from"></label><label>To<input type="date" id="scope-to"></label>
+    <label>&nbsp;<button class="btn" id="scope-apply">Show these dates</button></label></div>
+  <div class="row" id="scope-presets"></div>
+  <div class="row"><button class="btn" id="scope-back">&#9664; Earlier</button><button class="btn" id="scope-fwd">Later &#9654;</button></div>
+  <div class="status" id="scope-status" aria-live="polite"></div>
+</section>
 <div id="trail"></div><div id="legend" title="The phase of each tool card, by tool name"></div>
 <aside id="side"><header><span class="tag" id="skind"></span><button class="x" id="sclose" title="Close">&times;</button></header>
   <h3 id="stitle"></h3><div id="sbody"></div><footer><button class="btn" id="smap">Show in the map</button></footer></aside>
@@ -439,14 +484,18 @@ function rgba(c, a) {
   return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4), 16)},${a})`;
 }
 let GRANT = "";  // the grant of this page's disclosure level ("" at the default): every call carries it (see disclosure, below)
+let SCOPE = null;  // the time scope of the page (the scope block below): every view that reads the store asks inside it
+const scoped = (path, q) => path === "graph" ? !q.root : path === "calendar" || path === "ace" || path === "qr" || (path === "measures" && (!q.unit || q.unit === "time"));
 function api(path, q = {}) {
-  const p = {...q, k: KEY};
+  const p = {...q, k: KEY}, w = SCOPE && !q.noscope && scoped(path, q) ? scWin(SCOPE) : null;
+  delete p.noscope;
+  if (w) { p.t0 = w.t0; p.t1 = w.t1; }
   if (GRANT) p.d = GRANT;
   return fetch("api/" + path + "?" + new URLSearchParams(p)).then(r => r.ok ? r.json() : Promise.reject(new Error(path + ": HTTP " + r.status)));
 }
 const $ = id => document.getElementById(id), cv = $("g"), g = cv.getContext("2d");
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-let TOP = 72;  // where the map starts under the toolbar and the trail (30 more while the banner of level 4 shows)
+let TOP = 102;  // where the map starts under the toolbar, the trail and the scope row (30 more while the banner of level 4 shows)
 const LH = 15, FONT = "12px ui-monospace,SFMono-Regular,Menlo,monospace";
 const SANS = "-apple-system,BlinkMacSystemFont,Inter,'Segoe UI',system-ui,sans-serif";
 let BOTTOM = 24, RIGHT = 0;  // the status line and the context box; the side panel (set by resize)
@@ -787,7 +836,7 @@ function discloseShow() {
   chip.setAttribute("aria-label", `Disclosure level ${d.level}, ${d.name}. Change what this view shows`);
   const ban = $("disclose-banner"), on = d.level >= 4;
   if (ban.hidden === on) {  // the banner takes a line of its own: the map, the side panel and the Measures start under it
-    ban.hidden = !on; TOP = on ? 102 : 72;
+    ban.hidden = !on; TOP = on ? 132 : 102;
     document.documentElement.style.setProperty("--top", TOP + "px"); resize();
   }
   discloseTick();
@@ -944,6 +993,7 @@ function step() {
 // The tree and the radial tree hang each group of linked sessions from its hub. A box moves to its place over some
 // frames, so a change of layout is easy to follow.
 const LAYOUT = {
+  calendar: ["Calendar", '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3M4.5 9h4M7.5 11.5h4"/>'],
   grid: ["Grid", '<rect x="2" y="2" width="12" height="12" rx="1"/><path d="M6 2v12M10 2v12M2 6h12M2 10h12"/>'],
   treemap: ["Treemap", '<rect x="2" y="2" width="12" height="12" rx="1"/><path d="M8 2v12M8 8h6M2 10h6M11 8v6"/>'],
   tree: ["Tree", '<rect x="6" y="1.5" width="4" height="3.5" rx=".8"/><rect x="1.5" y="11" width="4" height="3.5" rx=".8"/>' +
@@ -951,7 +1001,6 @@ const LAYOUT = {
   radial: ["Radial", '<circle cx="8" cy="8" r="1.7"/><circle cx="8" cy="8" r="5.8"/><path d="M8 6.3V2.2M9.5 9l3.5 2M6.5 9 3 11"/>'],
   force: ["Force", '<circle cx="3.5" cy="11.5" r="1.8"/><circle cx="12.5" cy="10" r="1.8"/><circle cx="7" cy="3.5" r="1.8"/>' +
     '<path d="M4.4 9.9 6.1 5.1M8.3 4.8l3.3 3.6M5.3 11.2l5.4-.9"/>'],
-  calendar: ["Calendar", '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3M4.5 9h4M7.5 11.5h4"/>'],
 };
 const PAD = 22;  // the gap between two boxes in a fixed layout
 let layout = "grid", dirty = true;  // dirty: the sessions, their links or the window changed after the last arrange()
@@ -959,6 +1008,9 @@ function setLayout(k) {
   layout = k in LAYOUT ? k : "grid"; dirty = true; temp = Math.max(temp, 0.3); manual = false;
   localStorage.setItem("breadcrumbs.layout", layout);
   for (const i of document.querySelectorAll("#lay input")) i.checked = i.value === layout;
+  if (layout === "calendar" && SCOPE && SCOPE.gran === "all" && !SCOPE.user && GRAPH.started) {  // a calendar of every date is no day planner: the page takes this week, and says so in the bar
+    SCOPE = {gran: "week", at: null, from: null, to: null, auto: true}; SCOPE_SEQ++; scopeKeep(); scopeRefresh(); scopeRender(); return;
+  }
   if (layout === "calendar") { CAL.noted = false; calLoad(); }  // the times of the sessions come from /api/calendar, once
   else if (GRAPH.started) loadGraph();  // another layout wants the cue words and the sizes that only the graph has
 }
@@ -966,8 +1018,9 @@ function arrange() {  // the place of each box (tx, ty) and, in the treemap, its
   dirty = false;
   for (const a of roots) a.tw = a.th = 0;
   for (const e of cueEdges) e.tree = false;
-  if (layout === "force" || !roots.length) return;
-  if (layout === "calendar" && calArrange()) return;  // a day planner needs no packing, and no centring: it has its own
+  if (layout === "force") return;
+  if (layout === "calendar" && calArrange()) return;  // also with no chat: the axis and the words "no session" stand for dates with none
+  if (!roots.length) return;  // a day planner needs no packing, and no centring: it has its own
   const c = Math.max(...roots.map(a => a.s)), aspect = W / Math.max(1, H - TOP - 24);
   if (layout === "grid" || layout === "calendar") pack(roots.map(a => block(Object.assign(a, {lx: 0, ly: 0, sub: []}), c)), aspect);  // calendar: the grid, while the times are on their way
   else if (layout === "treemap") {  // a cell grows with the session's size (the root of its tokens: one big session does
@@ -1062,156 +1115,367 @@ function ringsAt(t, c) {  // the hub in the middle and each depth on a ring; a s
   return block(t, c, r);
 }
 
-// -- the calendar layout: a day planner -------------------------------------------------------------------------
-// One horizontal band for each local day, 00:00 to 24:00, the newest day on top. A session is a block from its start to its
-// end, in the band of its day; a session that runs over midnight has a piece in each band that it touches (one session: hover
-// and click act on it, not on the piece). Blocks that overlap take sub-lanes, and a band grows to hold them. A chat that has a
-// parent (state.db parent_session_id) sits in a lane under its parent when it can, and a thin line joins the two. The times come
-// from /api/calendar (View.calendar), never from a crumb tree. calPlan reads no page state, so tests/test_view.py runs this
-// part in node: keep the DOM, the camera and the other layouts out of it.
+// -- the calendar layout: a continuous day planner ---------------------------------------------------------------
+// ONE horizontal time axis, the past on the left and the newest on the right: no bands, no wrapping at midnight. A session is a
+// block from its start to its end; blocks that overlap in time take lanes below one another, and a chat that has a parent
+// (state.db parent_session_id) sits in a lane under its parent when it can, with a thin line between the two. The dates that the
+// axis spans are the SCOPE of the whole page (day, week, month, year, a range of dates, or all): the calendar draws exactly that
+// window, and its back and forward buttons move the window by its own length. The times come from /api/calendar (View.calendar),
+// never from a crumb tree. The part between the @cal-plan marks reads no page state, so tests/test_view.py runs it in node: keep
+// the DOM, the camera and the other layouts out of it.
 // @cal-plan begin
-const CALGEO = {hour: 120, lane: 46, gap: 4, head: 36, thin: 26, pad: 12, min: 600, wrap: 7};
-// hour: world units for an hour (a band is 24 hours wide). lane: the height of a block. gap: the space between two lanes, and the
-// least space between two blocks of one lane. head: the row of a band that holds its date and hours. thin: the height of a day
-// with no session. pad: the space between bands. min: the shortest block, in seconds (a shorter session is drawn this long).
-// wrap: a run of more empty days than this is one thin band that counts them.
+const SC_GRANS = ["day", "week", "month", "year", "all"];
+const SC_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const SC_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const scPad = n => String(n).padStart(2, "0");
 const calDay = ts => { const d = new Date(ts * 1000); d.setHours(0, 0, 0, 0); return d.getTime() / 1000; };  // the local midnight that starts the day of ts
 const calNext = ts => { const d = new Date(calDay(ts) * 1000); d.setDate(d.getDate() + 1); return d.getTime() / 1000; };  // the next one (a day can have 23 or 25 hours)
-function calPlan(items, o = {}) {  // items: [{key, t0, t1, parent}] (seconds; parent: the key of another item, or null) -> the bands, blocks and lines
-  const G = Object.assign({}, CALGEO, o), HR = 3600, minW = G.hour * G.min / HR, num = v => typeof v === "number" && isFinite(v);
-  const plan = {geo: G, bands: [], pieces: [], lines: [], w: G.hour * 24, h: 0};
-  const pieces = [], undated = [];
-  for (const it of items) {
-    if (!num(it.t0)) { undated.push(it); continue; }  // no time at all: it goes to a last band, so it is not lost
-    const t1 = Math.min(Math.max(num(it.t1) ? it.t1 : it.t0, it.t0), it.t0 + 366 * 86400);  // an end before the start is the start
-    let d = calDay(it.t0);
-    for (let first = true; ; first = false) {  // one piece for each day that the session touches
-      const end = calNext(d);
-      pieces.push({key: it.key, day: d, t0: first ? it.t0 : d, t1: Math.min(t1, end), first, cutL: !first, cutR: t1 > end});
-      if (t1 <= end) break;
-      d = end;
+const scIso = ts => { const d = new Date(ts * 1000); return `${d.getFullYear()}-${scPad(d.getMonth() + 1)}-${scPad(d.getDate())}`; };  // the local date of ts
+function scFromIso(s) {  // the local midnight of a date "2026-12-01", or null when it is no date
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || "");
+  if (!m) return null;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d.getTime() / 1000 : null;
+}
+// The scope: {gran, at, from, to}. gran is one of SC_GRANS or "range". For day, week, month and year, `at` is a time inside the
+// unit that is shown (null: the unit that holds now, so the page follows the clock); the week begins on Monday. A range holds the
+// first day and the last day (both local midnights, the last day inclusive). All holds nothing: every session, and the span of them.
+function scAlign(gran, ts) {  // the start of the day, week (Monday), month or year that holds ts
+  const d = new Date(ts * 1000);
+  d.setHours(0, 0, 0, 0);
+  if (gran === "week") d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  else if (gran === "month") d.setDate(1);
+  else if (gran === "year") d.setMonth(0, 1);
+  return d.getTime() / 1000;
+}
+function scShift(gran, start, n) {  // the start of the unit n units after the one that starts at `start` (a day, week, month or year)
+  const d = new Date(start * 1000);
+  if (gran === "week") d.setDate(d.getDate() + 7 * n);
+  else if (gran === "month") d.setMonth(d.getMonth() + n);
+  else if (gran === "year") d.setFullYear(d.getFullYear() + n);
+  else d.setDate(d.getDate() + n);
+  return d.getTime() / 1000;
+}
+function scWin(sc, now = Date.now() / 1000) {  // {t0, t1} (t1 excluded), or null for all
+  if (!sc || sc.gran === "all") return null;
+  if (sc.gran === "range") return {t0: sc.from, t1: scShift("day", sc.to, 1)};
+  const t0 = scAlign(sc.gran, sc.at == null ? now : sc.at);
+  return {t0, t1: scShift(sc.gran, t0, 1)};
+}
+function scHas(sc, a, b, now) {  // does a session that ran from a to b fall (at least in part) in the scope? A session with no time does not, unless the scope is all
+  const w = scWin(sc, now);
+  if (!w) return true;
+  return typeof a === "number" && isFinite(a) && a < w.t1 && (typeof b === "number" && isFinite(b) ? Math.max(a, b) : a) >= w.t0;
+}
+function scStep(sc, n, now = Date.now() / 1000) {  // the scope n windows later (n < 0: earlier), of the same length
+  if (sc.gran === "all") return sc;
+  if (sc.gran === "range") {
+    const days = Math.round((scShift("day", sc.to, 1) - sc.from) / 86400);
+    return {gran: "range", at: null, from: scShift("day", sc.from, n * days), to: scShift("day", sc.to, n * days)};
+  }
+  const w = scWin(sc, now);
+  return {gran: sc.gran, at: scShift(sc.gran, w.t0, n), from: null, to: null};
+}
+function scGran(sc, gran, now = Date.now() / 1000) {  // the same place in time at another grain: the unit that holds the start of the window
+  if (gran === "all") return {gran, at: null, from: null, to: null};
+  const w = scWin(sc, now);
+  return {gran, at: w ? w.t0 : null, from: null, to: null};
+}
+function scRange(fromIso, toIso) {  // the scope of two dates (either way round); the same date twice is a day
+  let a = scFromIso(fromIso), b = scFromIso(toIso);
+  if (a == null && b == null) return null;
+  if (a == null) a = b;
+  if (b == null) b = a;
+  if (b < a) [a, b] = [b, a];
+  return a === b ? {gran: "day", at: a, from: null, to: null} : {gran: "range", at: null, from: a, to: b};
+}
+function scLive(sc, now = Date.now() / 1000) {  // the same grain, on the unit that holds now
+  return sc.gran === "range" || sc.gran === "all" ? {gran: "week", at: null, from: null, to: null} : {gran: sc.gran, at: null, from: null, to: null};
+}
+const scDate = ts => { const d = new Date(ts * 1000); return `${SC_DAYS[d.getDay()]} ${d.getDate()} ${SC_MONTHS[d.getMonth()]}`; };
+function scName(sc, now = Date.now() / 1000) {  // the scope in words
+  const w = scWin(sc, now);
+  if (!w) return "All dates";
+  const last = w.t1 - 1, y = ts => new Date(ts * 1000).getFullYear(), yy = y(w.t0) === y(last) ? ` ${y(last)}` : "";
+  if (sc.gran === "day") return `${scDate(w.t0)} ${y(w.t0)}`;
+  if (sc.gran === "month") return `${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][new Date(w.t0 * 1000).getMonth()]} ${y(w.t0)}`;
+  if (sc.gran === "year") return String(y(w.t0));
+  return `${y(w.t0) === y(last) ? scDate(w.t0) : scDate(w.t0) + " " + y(w.t0)} \u2013 ${scDate(last)}${yy}`;  // a week or a range
+}
+function scText(sc) {  // the scope as a word for a link or for storage: "week@2026-11-30", "range@2026-11-01..2026-11-08", "all"
+  if (sc.gran === "all") return "all";
+  if (sc.gran === "range") return `range@${scIso(sc.from)}..${scIso(sc.to)}`;
+  return sc.at == null ? sc.gran : `${sc.gran}@${scIso(sc.at)}`;
+}
+function scParse(text) {  // the scope of such a word, or null
+  const m = /^(day|week|month|year|all|range)(?:@(\d{4}-\d{2}-\d{2})(?:\.\.(\d{4}-\d{2}-\d{2}))?)?$/.exec(String(text || "").trim());
+  if (!m) return null;
+  if (m[1] === "all") return {gran: "all", at: null, from: null, to: null};
+  if (m[1] === "range") return m[2] && m[3] ? scRange(m[2], m[3]) : null;
+  const at = m[2] ? scFromIso(m[2]) : null;
+  return m[2] && at == null ? null : {gran: m[1], at, from: null, to: null};
+}
+function scTicks(t0, t1, room) {  // the marks of an axis from t0 to t1 with room for about `room` labels: [{t, label, major}], oldest first
+  const out = [], span = t1 - t0, n = Math.max(2, Math.floor(room)), push = (t, label, major) => out.push({t, label, major});
+  if (!(span > 0)) return out;
+  if (span <= 3 * 86400) {  // hours; the midnights are the major marks and carry the date
+    const step = [1, 2, 3, 6, 12].find(s => span / 3600 / s <= n) || 12, d = new Date(t0 * 1000);
+    d.setMinutes(0, 0, 0);
+    for (let t = d.getTime() / 1000, i = 0; t <= t1 && i < 100; t += 3600) {
+      if (t < t0) continue;
+      const h = new Date(t * 1000).getHours();
+      if (h === 0) { push(t, scDate(t), true); i++; } else if (h % step === 0) { push(t, scPad(h) + ":00", false); i++; }
+    }
+  } else if (span <= 70 * 86400) {  // days; a Monday is a major mark, and the first of a month names its month
+    const step = [1, 2, 7, 14].find(s => span / 86400 / s <= n) || 14;
+    let i = 0;
+    for (let t = calDay(t0); t <= t1 && i < 200; t = calNext(t)) {
+      if (t < t0) continue;
+      const d = new Date(t * 1000), day = d.getDate(), mon = d.getDay() === 1;
+      if (day === 1) push(t, `${day} ${SC_MONTHS[d.getMonth()]}`, true);
+      else if (step === 1 || (step === 2 && day % 2 === 1) || (step >= 7 && mon && (step === 7 || Math.floor(day / 7) % 2 === 0))) {
+        const lead = out.length ? "" : " " + SC_MONTHS[d.getMonth()];  // the first mark says its month, as the first of a month does
+        push(t, (span <= 15 * 86400 ? `${SC_DAYS[d.getDay()]} ${day}` : String(day)) + lead, mon);
+      }
+      i++;
+    }
+  } else if (span <= 800 * 86400) {  // months; January names its year
+    const d = new Date(t0 * 1000);
+    d.setHours(0, 0, 0, 0); d.setDate(1);
+    for (let i = 0; i < 40; i++, d.setMonth(d.getMonth() + 1)) {
+      const t = d.getTime() / 1000;
+      if (t > t1) break;
+      if (t < t0) continue;
+      push(t, d.getMonth() === 0 ? String(d.getFullYear()) : SC_MONTHS[d.getMonth()], d.getMonth() === 0);
+    }
+  } else {  // years
+    const step = [1, 2, 5, 10, 20, 50].find(s => span / 86400 / 365 / s <= n) || 50, d = new Date(t0 * 1000);
+    d.setHours(0, 0, 0, 0); d.setMonth(0, 1);
+    for (let i = 0; i < 100; i++, d.setFullYear(d.getFullYear() + 1)) {
+      const t = d.getTime() / 1000;
+      if (t > t1) break;
+      if (t >= t0 && d.getFullYear() % step === 0) push(t, String(d.getFullYear()), true);
     }
   }
-  const days = [...new Set(pieces.map(p => p.day))].sort((a, b) => b - a), rows = [];  // newest first
-  days.forEach((d, i) => {
-    rows.push({day: d});
-    if (i + 1 === days.length) return;
-    const gap = [];  // the days with no session between this day and the next older one
-    for (let e = calNext(days[i + 1]); e < d && gap.length < 4000; e = calNext(e)) gap.push(e);
-    gap.reverse();
-    if (gap.length > G.wrap) rows.push({day: gap[0], gap: gap.length, to: gap[gap.length - 1]});
-    else for (const e of gap) rows.push({day: e});
-  });
-  const byDay = new Map(), parentOf = new Map(items.map(i => [i.key, i.parent || null]));
-  for (const p of pieces) { if (!byDay.has(p.day)) byDay.set(p.day, []); byDay.get(p.day).push(p); }
-  let y = 0;
-  const cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
-  for (const r of rows) {
-    const end = calNext(r.day), w = (end - r.day) / HR * G.hour, ps = byDay.get(r.day) || [], bi = plan.bands.length;
-    const band = {day: r.day, end, y, w, h: G.thin, lanes: 0, empty: !ps.length, clock: []};
-    for (let i = 0; i <= Math.round((end - r.day) / HR); i++) band.clock.push(new Date((r.day + i * HR) * 1000).getHours());  // the clock at each hour
-    if (r.gap) Object.assign(band, {gap: r.gap, to: r.to});
-    for (const p of ps) {
-      p.band = bi; p.x0 = (p.t0 - r.day) / HR * G.hour; p.x1 = Math.max(p.x0, (p.t1 - r.day) / HR * G.hour);
-      p.short = p.x1 - p.x0 < minW;  // a very short block keeps a width that a pointer can hit
-      if (p.short) p.x1 = Math.min(w, p.x0 + minW);
-      if (p.x1 - p.x0 < 3) p.x0 = p.x1 - 3;
-    }
-    ps.sort((a, b) => a.x0 - b.x0 || (b.x1 - b.x0) - (a.x1 - a.x0) || cmp(a.key, b.key));  // by start; the longer first
-    const free = [], laneOf = new Map();  // free[l]: the x where lane l is free from
-    for (const p of ps) {
-      const up = parentOf.get(p.key);
-      let l = -1;
-      if (up && laneOf.has(up)) {  // under its parent when it can: the first free lane below it, else a new lane at the bottom
-        for (let c = laneOf.get(up) + 1; c < free.length && l < 0; c++) if (free[c] + G.gap <= p.x0) l = c;
-        if (l < 0) l = free.length;
-      } else l = free.findIndex(f => f + G.gap <= p.x0);
+  return out;
+}
+const CALGEO = {width: 2400, lane: 46, gap: 4, minw: 8, undatedw: 120};
+// width: world units for the whole window. lane: the height of a block. gap: the space between two lanes, and the least space
+// between two blocks of one lane. minw: the least width of a block, in world units (a shorter session is drawn this wide).
+function calPlan(items, o = {}) {  // items: [{key, t0, t1, parent}] (seconds; parent: the key of another item, or null); o.t0, o.t1: the window -> the blocks and lines
+  const G = Object.assign({}, CALGEO, o), num = v => typeof v === "number" && isFinite(v), Wd = G.width;
+  const dated = items.filter(it => num(it.t0)), undated = items.filter(it => !num(it.t0));
+  let T0 = o.t0, T1 = o.t1;
+  if (!num(T0) || !num(T1) || T1 <= T0) {  // no window (all): the times of the sessions, with a little room each side
+    T0 = dated.length ? Math.min(...dated.map(it => it.t0)) : calDay(Date.now() / 1000);
+    T1 = dated.length ? Math.max(...dated.map(it => Math.max(num(it.t1) ? it.t1 : it.t0, it.t0))) : T0 + 86400;
+    const room = Math.max(1800, (T1 - T0) * 0.02);
+    T0 -= room; T1 += room;
+  }
+  const span = T1 - T0, X = t => (t - T0) / span * Wd, cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+  const plan = {geo: G, pieces: [], lines: [], w: Wd, h: 0, t0: T0, t1: T1, undated: undated.length, lanes: 0};
+  const pieces = [];
+  for (const it of dated) {
+    const t1 = Math.max(num(it.t1) ? it.t1 : it.t0, it.t0);  // an end before the start is the start
+    if (!(it.t0 < T1 && t1 >= T0)) continue;  // not in the window
+    let x0 = X(Math.max(it.t0, T0)), x1 = X(Math.min(t1, T1)), short = false;
+    if (x1 - x0 < G.minw) { short = true; x1 = Math.min(Wd, x0 + G.minw); x0 = x1 - G.minw; }  // a very short block keeps a width that a pointer can hit
+    pieces.push({key: it.key, t0: it.t0, t1, x0, x1, short, first: true, cutL: it.t0 < T0, cutR: t1 > T1});
+  }
+  pieces.sort((a, b) => a.x0 - b.x0 || (b.x1 - b.x0) - (a.x1 - a.x0) || cmp(a.key, b.key));  // by start; the longer first
+  const parentOf = new Map(items.map(i => [i.key, i.parent || null])), free = [], laneOf = new Map();  // free[l]: the x where lane l is free from
+  for (const p of pieces) {
+    const up = parentOf.get(p.key);
+    let l = -1;
+    if (up && laneOf.has(up)) {  // under its parent when it can: the first free lane below it, else a new lane at the bottom
+      for (let c = laneOf.get(up) + 1; c < free.length && l < 0; c++) if (free[c] + G.gap <= p.x0) l = c;
       if (l < 0) l = free.length;
-      free[l] = p.x1; laneOf.set(p.key, l);
-      p.lane = l; p.y0 = y + G.head + l * (G.lane + G.gap); p.y1 = p.y0 + G.lane;
-    }
-    band.lanes = free.length;
-    if (ps.length) band.h = G.head + band.lanes * (G.lane + G.gap) + 2;
-    for (let l = 0; l < band.lanes; l++) {  // the room to the right of a block, up to the next block of its lane or the band's end
-      const row = ps.filter(p => p.lane === l);
-      row.forEach((p, i) => { p.room = Math.max(0, (i + 1 < row.length ? row[i + 1].x0 : w) - p.x1 - G.gap); });
-    }
-    plan.bands.push(band); plan.pieces.push(...ps); y += band.h + G.pad;
+    } else l = free.findIndex(f => f + G.gap <= p.x0);
+    if (l < 0) l = free.length;
+    free[l] = p.x1; laneOf.set(p.key, l);
+    p.lane = l; p.y0 = l * (G.lane + G.gap); p.y1 = p.y0 + G.lane;
   }
-  if (undated.length) {  // blocks of a fixed width, in rows
-    const w = G.hour * 24, cw = G.hour / 2, per = Math.max(1, Math.floor(w / (cw + G.gap))), n = Math.ceil(undated.length / per), bi = plan.bands.length;
-    plan.bands.push({day: null, end: null, y, w, h: G.head + n * (G.lane + G.gap) + 2, lanes: n, empty: false, undated: undated.length, clock: []});
+  plan.lanes = free.length;
+  for (let l = 0; l < free.length; l++) {  // the room to the right of a block, up to the next block of its lane or the end of the window
+    const row = pieces.filter(p => p.lane === l);
+    row.forEach((p, i) => { p.room = Math.max(0, (i + 1 < row.length ? row[i + 1].x0 : Wd) - p.x1 - G.gap); });
+  }
+  plan.h = free.length ? free.length * (G.lane + G.gap) - G.gap : 0;
+  if (undated.length) {  // blocks of a fixed width, in rows under the lanes, so that no session is lost
+    const cw = G.undatedw, per = Math.max(1, Math.floor(Wd / (cw + G.gap))), base = plan.h ? plan.h + 3 * G.gap : 0;
+    plan.undatedY = base;
     undated.forEach((it, i) => {
-      const l = Math.floor(i / per), x0 = (i % per) * (cw + G.gap), y0 = y + G.head + l * (G.lane + G.gap);
-      plan.pieces.push({key: it.key, day: null, band: bi, lane: l, x0, x1: x0 + cw, y0, y1: y0 + G.lane, t0: null, t1: null, first: true,
-        cutL: false, cutR: false, short: false, undated: true, room: 0});
+      const l = Math.floor(i / per), x0 = (i % per) * (cw + G.gap), y0 = base + l * (G.lane + G.gap);
+      pieces.push({key: it.key, t0: null, t1: null, x0, x1: x0 + cw, y0, y1: y0 + G.lane, lane: l, first: true, cutL: false, cutR: false, short: false, undated: true, room: 0});
     });
-    y += plan.bands[bi].h + G.pad;
+    plan.h = base + Math.ceil(undated.length / per) * (G.lane + G.gap) - G.gap;
   }
-  plan.h = Math.max(0, y - G.pad);
-  plan.w = Math.max(G.hour * 24, ...plan.bands.map(b => b.w));
-  const mine = new Map();  // the pieces of a session, the first in time first
-  for (const p of plan.pieces) if (!p.undated) { if (!mine.has(p.key)) mine.set(p.key, []); mine.get(p.key).push(p); }
-  for (const l of mine.values()) l.sort((a, b) => a.t0 - b.t0);
-  for (const it of items) {  // a thin line from a parent to each child, and it ends in the first block of the child
-    const C = mine.get(it.key), P = it.parent && it.parent !== it.key ? mine.get(it.parent) : null;
-    if (!C || !P) continue;
-    const c = C[0], q = P.find(q => q.band === c.band && q.x0 <= c.x0 && c.x0 < q.x1), cm = (c.y0 + c.y1) / 2;
-    if (q) {  // the child starts while its parent runs: down (or up) from the parent's edge to the child's top (or bottom)
+  plan.pieces = pieces;
+  const mine = new Map(pieces.filter(p => !p.undated).map(p => [p.key, p]));
+  for (const it of items) {  // a thin line from a parent to each child, and it ends in the block of the child
+    const c = mine.get(it.key), q = it.parent && it.parent !== it.key ? mine.get(it.parent) : null;
+    if (!c || !q) continue;
+    const cm = (c.y0 + c.y1) / 2;
+    if (q.x0 <= c.x0 && c.x0 < q.x1) {  // the child starts while its parent runs: down (or up) from the parent's edge to the child's top (or bottom)
       const x = Math.min(Math.max(c.x0 + Math.min(4, (c.x1 - c.x0) / 2), q.x0), q.x1), down = c.y0 >= q.y1;
       plan.lines.push({from: it.parent, to: it.key, kind: "drop", ax: x, ay: down ? q.y1 : q.y0, bx: x, by: down ? c.y0 : c.y1});
     } else {  // it starts after its parent ended (a continuation), or before it began: from the parent's end (or start) to the child's start
-      const before = P.filter(q => q.t1 <= c.t0), p = before.length ? before[before.length - 1] : P[0];
-      plan.lines.push({from: it.parent, to: it.key, kind: "flow", ax: before.length ? p.x1 : p.x0, ay: (p.y0 + p.y1) / 2, bx: c.x0, by: cm});
+      plan.lines.push({from: it.parent, to: it.key, kind: "flow", ax: q.t1 <= c.t0 ? q.x1 : q.x0, ay: (q.y0 + q.y1) / 2, bx: c.x0, by: cm});
     }
   }
   return plan;
 }
-function calApply(plan, roots) {  // the place of each box (tx, ty, tw, th) is its first block; roots[i].cal lists every block, first first
+function calApply(plan, roots) {  // the place of each box (tx, ty, tw, th) is its block; roots[i].cal lists its blocks (one, or none when it is out of the window)
   const ox = plan.ox = -plan.w / 2, oy = plan.oy = -plan.h / 2, by = new Map(roots.map(a => [a.key, a]));
   for (const a of roots) a.cal = [];
   for (const p of plan.pieces) { const a = by.get(p.key); if (a) a.cal.push(p); }
   for (const a of roots) {
-    a.cal.sort((p, q) => (p.t0 || 0) - (q.t0 || 0));
     const p = a.cal[0];
     if (p) Object.assign(a, {tw: p.x1 - p.x0, th: p.y1 - p.y0, tx: ox + (p.x0 + p.x1) / 2, ty: oy + (p.y0 + p.y1) / 2});
   }
   return plan;
 }
 // @cal-plan end
-const CAL = {state: "idle", recs: [], hasDb: false, at: 0, plan: null};  // state: idle, loading, ready or error
-function calLoad() {  // the times of the sessions: once, and again 30 s after the last answer if the layout is chosen again
+const CAL = {state: "idle", recs: [], hasDb: false, at: 0, plan: null, capped: false};  // state: idle, loading, ready or error
+const el = (tag, cls, s) => { const e = document.createElement(tag); if (cls) e.className = cls; if (s != null) e.textContent = s; return e; };
+let SCOPE_SEQ = 0;  // counts the changes of the scope: an answer that was asked before a change is dropped when it comes
+function calLoad() {  // the times of the sessions of the scope: once, and again 30 s after the last answer if the layout is chosen again
   if (CAL.state === "loading" || (CAL.state === "ready" && performance.now() - CAL.at < 30000)) return;
   if (CAL.state !== "ready") CAL.state = "loading";
-  api("calendar", {limit: 300}).then(r => {  // 300: the sessions that the graph lists
-    Object.assign(CAL, {recs: r.sessions, by: new Map(r.sessions.map(s => [s.id, s])), hasDb: r.has_db, state: "ready", at: performance.now(), noted: false});
-    for (const s of r.sessions) if (!nodes.has(s.id)) {  // a page that started here has no graph yet: a box for each session, with its title for its label
-      addRoot({id: s.id, kind: "sess", title: s.title, cues: [], session: s.sid, ts: 0, tokens: 0, pri: 0.5, heat: 0}).quick = true;
+  const seq = SCOPE_SEQ;
+  api("calendar", {limit: 300}).then(r => {  // 300: the sessions that the graph lists (api adds the dates of the scope)
+    if (seq !== SCOPE_SEQ) return;
+    if (!r.sessions.length && SCOPE && SCOPE.auto && SCOPE.gran !== "all") {  // the scope that the page chose itself holds nothing: go to the newest chat
+      return api("calendar", {limit: 1, noscope: 1}).then(n => {
+        if (seq !== SCOPE_SEQ) return;
+        const t = n.sessions[0] && n.sessions[0].t0;
+        if (t) scopeSet({gran: SCOPE.gran, at: t, from: null, to: null, auto: true}, false);
+        else { SCOPE.auto = false; calLoaded(r); }
+      });
     }
-    dirty = true;
+    calLoaded(r);
   }).catch(err => {
+    if (seq !== SCOPE_SEQ) return;
     if (CAL.state !== "ready") CAL.state = "error";
     dirty = true; msg("Calendar: " + err.message);
     if (CAL.state === "error" && GRAPH.started) loadGraph();  // no times: the map as it was
   });
 }
+function calLoaded(r) {
+  Object.assign(CAL, {recs: r.sessions, by: new Map(r.sessions.map(s => [s.id, s])), hasDb: r.has_db, state: "ready", at: performance.now(), noted: false, capped: r.capped});
+  for (const s of r.sessions) if (!nodes.has(s.id)) {  // a page that started here has no graph yet: a box for each session, with its title for its label
+    addRoot({id: s.id, kind: "sess", title: s.title, cues: [], session: s.sid, ts: 0, tokens: 0, pri: 0.5, heat: 0}).quick = true;
+  }
+  dirty = true; scopeRender();
+}
 const calTitle = n => (n.title || n.id).replace(/^(user|assistant):\s*/, "");
 const calLabel = n => n.kind !== "sess" ? name(n) : n.quick ? calTitle(n) : name(n).slice(5);  // the map's own label (its cue words) once the graph has come; until then the title of the chat: the cue words cost a read of all its text (0.2 s for the middle chat of a real store of 126, 5 s for the biggest, 39 s for all)
 function calArrange() {  // false while the times are not in: the grid stands in
   if (CAL.state !== "ready") return false;
-  const keyOf = new Map(roots.filter(a => a.session).map(a => [a.session, a.key]));
+  const keyOf = new Map(roots.filter(a => a.session).map(a => [a.session, a.key])), w = scWin(SCOPE);
   CAL.plan = calApply(calPlan(roots.map(a => {
     const r = CAL.by.get(a.id);
     return {key: a.key, t0: r ? r.t0 : null, t1: r ? r.t1 : null, parent: r && r.parent ? keyOf.get(r.parent) || null : null};
-  })), roots);
+  }), w ? {t0: w.t0, t1: w.t1} : {}), roots);
   if (!CAL.noted) { CAL.noted = true; calNote(); }
   return true;
 }
 function calNote() {  // what the picture shows, in the status line
-  if (!CAL.plan || !roots.length) return;
-  const days = CAL.plan.bands.filter(b => !b.empty && !b.undated).length;
-  msg(`${roots.length} ${roots.length === 1 ? "session" : "sessions"} on ${days} ${days === 1 ? "day" : "days"}, the newest on top. A block runs from its start to its end` +
-    (CAL.hasDb ? "; a thin line joins a chat to the chats it started." : "; no state.db here, so no family lines, and the times are the first and last turn."));
+  if (!CAL.plan) return;
+  const n = CAL.plan.pieces.filter(p => !p.undated && p.first).length;
+  msg(`${n} ${n === 1 ? "session" : "sessions"} in ${scName(SCOPE)}. A block runs from its start to its end` +
+    (CAL.hasDb ? "; a thin line joins a chat to the chats it started." : "; no state.db here, so no family lines, and the times are the first and last turn.") +
+    (CAL.capped ? " More chats ran in these dates than the 300 shown: narrow the dates." : "") + " Double-click the calendar to choose dates.");
+  scopeRender();
+}
+
+// -- the scope: the dates that every view of this page shows ----------------------------------------------------------------
+// ONE scope for the page (day, week, month, year, a range of dates, or all). The layouts, the calendar, Context, Size and Measures
+// read it: api() adds t0 and t1 to the routes that read by time, so the store answers inside the dates and a chat outside them is
+// not listed. It is kept in the address (#scope=week@2026-11-30) and nowhere else. A scope that the page chose itself (auto) moves
+// to the newest chat when its dates hold nothing; a scope that the person chose never moves.
+function scopeInit() {
+  const want = scParse(HASH.get("scope") || ARG.get("scope")), lay = HASH.get("layout") || ARG.get("layout") || localStorage.getItem("breadcrumbs.layout");
+  if (want) return Object.assign(want, {user: true});
+  return lay === "calendar" ? {gran: "week", at: null, from: null, to: null, auto: true} : {gran: "all", at: null, from: null, to: null};
+}
+function scopeKeep() {  // the address follows the scope, with no new entry in the history
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (SCOPE.gran === "all") h.delete("scope"); else h.set("scope", scText(SCOPE));
+  const s = h.toString();
+  history.replaceState(null, "", location.pathname + location.search + (s ? "#" + s : ""));
+}
+function scopeSet(sc, user = true) {  // the one place that changes the scope: the state, the address, the views
+  SCOPE = Object.assign({at: null, from: null, to: null}, sc, user ? {user: true, auto: false} : {});
+  SCOPE_SEQ++; scopeKeep(); scopeRefresh(); scopeRender();
+}
+function scopeRefresh() {  // nothing that was drawn for the dates before stays: the map is read again, the panels ask again
+  nodes.clear(); roots.length = 0; cueEdges.length = 0; stack.length = 1; dropped = 0; hover = null; agentIds = [];
+  $("tip").style.display = "none";
+  GRAPH.state = "idle"; CAL.state = "idle"; CAL.at = 0; CAL.plan = null; CAL.by = null; dirty = true; temp = Math.max(temp, 0.5); manual = false;
+  ctxKey = ""; ctxData = null; trkKey = ""; trkLast = null;
+  showTrail(); load(); trk(); context();
+  MEA.ready = false; MEA.rowTot.clear(); if (MEA.on) meaLoad();
+}
+function scopeStep(n) { if (SCOPE.gran !== "all") scopeSet(scStep(SCOPE, n)); }
+function scopeRender() {
+  if (!SCOPE) return;
+  const all = SCOPE.gran === "all", name = scName(SCOPE);
+  document.body.classList.toggle("scoped", !all);
+  $("scopetext").textContent = name;
+  $("scopeback").disabled = $("scopefwd").disabled = all;
+  $("scopenow").disabled = all || (SCOPE.at == null && SCOPE.gran !== "range");
+  for (const b of $("scopegr").children) b.classList.toggle("on", b.dataset.g === SCOPE.gran);
+  for (const b of $("scope-grains").children) b.classList.toggle("on", b.dataset.g === SCOPE.gran);
+  const n = layout === "calendar" && CAL.plan ? CAL.plan.pieces.filter(p => !p.undated && p.first).length : roots.length;
+  $("scopen").textContent = GRAPH.state === "loading" || (layout === "calendar" && CAL.state !== "ready") ? "reading\u2026" :
+    `${n} ${n === 1 ? "session" : "sessions"}${CAL.capped && layout === "calendar" ? " (the newest 300)" : ""}${all ? "" : " in these dates"}`;
+  for (const t of document.querySelectorAll(".scn")) t.parentElement.title = (t.parentElement.dataset.t || (t.parentElement.dataset.t = t.parentElement.title)) + (all ? "" : " \u2014 " + name);
+  const b = $("scopebtn-t"); if (b) b.textContent = name;
+  const w = scWin(SCOPE);
+  if (!$("scope-panel").hidden) { $("scope-from").value = w ? scIso(w.t0) : ""; $("scope-to").value = w ? scIso(w.t1 - 1) : ""; }
+}
+function scopeOpen(on, ts) {  // the dates popup; ts: the time under a double-click, which fills both dates
+  const panel = $("scope-panel");
+  panel.hidden = on === false ? true : on === true ? false : !panel.hidden;
+  if (panel.hidden) return;
+  scopeRender();
+  if (ts != null) $("scope-from").value = $("scope-to").value = scIso(ts);
+  $("scope-status").textContent = ""; $("scope-status").classList.remove("bad");
+  $("scope-apply").focus();
+}
+function scopePresets(now = Date.now() / 1000) {  // [name, scope]: the shortcuts of the popup
+  const day = scAlign("day", now), d = n => scShift("day", day, n);
+  return [["Today", {gran: "day", at: day}], ["Yesterday", {gran: "day", at: d(-1)}], ["This week", {gran: "week", at: null}], ["Last week", {gran: "week", at: scShift("week", scAlign("week", now), -1)}],
+    ["Last 7 days", {gran: "range", from: d(-6), to: day}], ["Last 30 days", {gran: "range", from: d(-29), to: day}], ["This month", {gran: "month", at: null}], ["This year", {gran: "year", at: null}], ["All dates", {gran: "all"}]];
+}
+function scopeBuild() {  // called once, after el() and GRAPH exist and before the first layout is chosen
+  SCOPE = scopeInit();
+  const grains = [["day", "Day"], ["week", "Week"], ["month", "Month"], ["year", "Year"], ["all", "All"]];
+  for (const [g, label] of grains) {
+    const b = el("button", "sb", label); b.dataset.g = g; b.title = g === "all" ? "Every date" : `One ${g}, at the place that the scope holds now`;
+    b.onclick = () => scopeSet(scGran(SCOPE, g)); $("scopegr").append(b);
+    const c = el("button", "btn", label); c.dataset.g = g; c.onclick = () => scopeSet(scGran(SCOPE, g)); $("scope-grains").append(c);
+  }
+  for (const [label] of scopePresets()) {
+    const b = el("button", "btn", label);
+    b.onclick = () => scopeSet(Object.assign({at: null, from: null, to: null}, scopePresets().find(x => x[0] === label)[1]));  // read again at each click: "Today" is today
+    $("scope-presets").append(b);
+  }
+  $("scopeback").onclick = $("scope-back").onclick = () => scopeStep(-1);
+  $("scopefwd").onclick = $("scope-fwd").onclick = () => scopeStep(1);
+  $("scopenow").onclick = () => scopeSet(scLive(SCOPE));
+  $("scopename").onclick = () => scopeOpen();
+  $("scope-close").onclick = () => scopeOpen(false);
+  $("scope-apply").onclick = () => {
+    const sc = scRange($("scope-from").value, $("scope-to").value), st = $("scope-status");
+    if (!sc) { st.textContent = "Pick a date, or two."; st.classList.add("bad"); return; }
+    scopeSet(sc); scopeOpen(false);
+  };
+  window.addEventListener("keydown", e => {  // [ and ] move the window; Escape closes the popup
+    if (e.target && /^(input|textarea|select)$/i.test(e.target.tagName)) return;
+    if (e.key === "[") scopeStep(-1); else if (e.key === "]") scopeStep(1); else if (e.key === "Escape" && !$("scope-panel").hidden) scopeOpen(false);
+  });
 }
 
 // -- the camera and the zoom stack (the trail), in the manner of SpaceGraph's Zoomed --------------
@@ -1281,11 +1545,10 @@ function aim(x0, y0, x1, y1) {
 }
 const stack = ["*"];
 let dropped = 0;
-function aimCal() {  // the whole calendar, or when it is too tall to read in one view, its newest days from the top
-  const P = CAL.plan, vw = W - RIGHT - 30, vh = H - TOP - BOTTOM, kw = vw / P.w;
-  const k = clamp(Math.max(Math.min(kw, (vh - 16) / P.h), 0.7 * kw), 0.02, 1e6);
+function aimCal() {  // the whole window, from its left to its right edge, the first lane under the axis strip
+  const P = CAL.plan, vw = W - RIGHT - 30, vh = H - TOP - BOTTOM, k = clamp(vw / P.w, 0.02, 1e6);
   tgt.k = k; tgt.x = 0;
-  tgt.y = vh / k >= P.h ? 0 : P.oy + vh / (2 * k) - 8 / k;
+  tgt.y = P.oy + (vh / 2 - CALHEAD - 10) / k;
 }
 function aimTop() {
   const n = nodes.get(stack[stack.length - 1]);
@@ -1512,7 +1775,7 @@ function calWhen(n) {  // the last line of the tip: when the session ran
   return `\n${calDate(r.t0)} ${calClock(r.t0)}` + (len >= 60 ? ` to ${calDate(r.t0) === calDate(r.t1) ? "" : calDate(r.t1) + " "}${calClock(r.t1)} \u00b7 ${calSpan(len)}` : " \u00b7 under a minute");
 }
 function calRange(pc) {  // the times of one block
-  return pc.undated ? "" : pc.cutL && pc.cutR ? "all day" : pc.cutR ? calClock(pc.t0) + " \u2192" : pc.cutL ? "\u2192 " + calClock(pc.t1) : calClock(pc.t0) + "\u2013" + calClock(pc.t1);
+  return pc.undated ? "" : pc.cutL && pc.cutR ? "the whole window" : pc.cutR ? calClock(pc.t0) + " \u2192" : pc.cutL ? "\u2192 " + calClock(pc.t1) : calClock(pc.t0) + "\u2013" + calClock(pc.t1);
 }
 function calLine(l, ax, ay, bx, by, on) {  // a thin line from a parent block to a child block; the dot marks the child
   const ac = css("accent");
@@ -1532,58 +1795,59 @@ function calLines(only) {  // the family lines (only: those of the box under the
     calLine(l, ax, ay, bx, by, on);
   }
 }
-const calGrid = () => {  // what the bands and their heads share
-  const P = CAL.plan, k = cam.k, hp = P.geo.hour * k;
-  return {P, k, hp, step: [1, 2, 3, 6, 12].find(s => s * hp >= 34) || 24, fs: clamp(P.geo.head * k * 0.4, 10, 13), top: TOP, bot: H - BOTTOM, right: W - RIGHT};
-};
-function calHeads(over) {  // the date and the hours of each band. The head stays at the top of the view while its band is in it: such a head is drawn over the blocks, on a strip, so that no block label runs through it; the others are drawn under the blocks
-  const {P, k, hp, step, fs, top, bot, right} = calGrid(), fg = css("fg"), dim = css("dim");
-  P.bands.forEach(b => {
-    const x0 = sx(P.ox), x1 = sx(P.ox + b.w), y0 = sy(P.oy + b.y), y1 = sy(P.oy + b.y + b.h);
-    if (y1 < top || y0 > bot || x1 < 0 || x0 > right) return;
-    const mid = b.empty ? (y0 + y1) / 2 : y0 + P.geo.head * k / 2;
-    if ((!b.empty && mid < top + fs) !== over) return;
-    const ly = clamp(mid, top + fs, y1 - fs * 0.8) + fs * 0.35, hours = Math.round((b.end - b.day) / 3600) || 24;
-    const lab = b.undated ? `no time recorded (${b.undated})` : b.gap ? `${b.gap} days without a session, ${calDate(b.to).slice(4)} to ${calDate(b.day).slice(4)}` : calDate(b.day);
-    g.font = `600 ${fs}px ${SANS}`;
-    const tw = g.measureText(lab).width, lx = Math.min(Math.max(x0 + 6, 6), x1 - tw - 6);
-    if (over) { g.fillStyle = rgba(css("bg"), 0.92); g.fillRect(x0, ly - fs - 4, x1 - x0, fs + 11); }
-    if (!b.empty && !b.undated) {  // the hours of the day, after the date's pill
-      g.font = `${fs - 1}px ${SANS}`; g.fillStyle = dim;
-      for (let i = 0; i <= hours; i += step) {
-        const x = sx(P.ox + i * P.geo.hour) + 3, s = calP(b.clock[i]) + (hp * step >= 90 ? ":00" : "");
-        if (x > lx + tw + 12 && x < right - 8) g.fillText(s, x, ly);
-      }
-    }
-    g.font = `600 ${fs}px ${SANS}`;
-    if (!over) { g.fillStyle = rgba(css("bg"), 0.9); g.fillRect(lx - 4, ly - fs, tw + 8, fs + 6); }
-    g.fillStyle = b.empty ? dim : fg; g.fillText(lab, lx, ly);
-  });
+const CALHEAD = 26;  // the height of the axis strip that stays at the top of the map
+function calAxis() {  // what the strip, the lines and the pointer share: the screen place of the window, its visible part, its marks
+  const P = CAL.plan, x0 = sx(P.ox), x1 = sx(P.ox + P.w), span = P.t1 - P.t0, right = W - RIGHT;
+  const tAt = px => P.t0 + (px - x0) / (x1 - x0) * span, xAt = t => x0 + (t - P.t0) / span * (x1 - x0);
+  const v0 = Math.max(P.t0, tAt(0)), v1 = Math.min(P.t1, tAt(right)), room = Math.max(2, (xAt(v1) - xAt(v0)) / 74);
+  return {P, x0, x1, span, right, tAt, xAt, v0, v1, ticks: v1 > v0 ? scTicks(v0, v1, room) : [], top: TOP, bot: H - BOTTOM};
 }
-function calUnder() {  // the bands with their hour lines and their heads, then the family lines: all under the blocks
+function calUnder() {  // the day stripes, the lines of the marks, the line of now, then the family lines: all under the blocks
   if (!CAL.plan) return;  // the grid stands in until the times come
-  const {P, hp, top, bot, right} = calGrid(), fg = css("fg");
-  g.save(); g.beginPath(); g.rect(0, top, right, bot - top); g.clip();
-  P.bands.forEach((b, bi) => {
-    const x0 = sx(P.ox), x1 = sx(P.ox + b.w), y0 = sy(P.oy + b.y), y1 = sy(P.oy + b.y + b.h);
-    if (y1 < top || y0 > bot || x1 < 0 || x0 > right) return;
-    g.fillStyle = rgba(fg, bi % 2 ? 0.025 : 0.045); g.fillRect(x0, y0, x1 - x0, y1 - y0);
-    const hours = Math.round((b.end - b.day) / 3600) || 24;
-    if (!b.undated && hp >= 3) for (let i = 0; i <= hours; i++) {  // the hour lines; the sixth is stronger
-      const x = sx(P.ox + i * P.geo.hour);
-      if (x < 0 || x > right) continue;
-      g.strokeStyle = i % 6 === 0 ? css("line2") : css("line"); g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke();
+  const A = calAxis(), fg = css("fg"), ac = css("accent"), now = Date.now() / 1000;
+  g.save(); g.beginPath(); g.rect(0, A.top, A.right, A.bot - A.top); g.clip();
+  if (A.v1 - A.v0 <= 70 * 86400) {  // a day stripe for each other day, so that the eye finds the midnights between the blocks
+    for (let d = calDay(A.v0), i = 0; d < A.v1 && i < 100; d = calNext(d), i++) {
+      if (Math.round(d / 86400) % 2) continue;
+      g.fillStyle = rgba(fg, 0.035); g.fillRect(A.xAt(d), A.top, A.xAt(calNext(d)) - A.xAt(d), A.bot - A.top);
     }
-  });
-  calHeads(false);
+  }
+  for (const t of A.ticks) {
+    const x = Math.round(A.xAt(t.t)) + 0.5;
+    g.strokeStyle = t.major ? css("line2") : css("line"); g.beginPath(); g.moveTo(x, A.top); g.lineTo(x, A.bot); g.stroke();
+  }
+  if (now >= A.P.t0 && now <= A.P.t1) {
+    const x = Math.round(A.xAt(now)) + 0.5;
+    g.strokeStyle = rgba(ac, 0.8); g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x, A.top); g.lineTo(x, A.bot); g.stroke(); g.setLineDash([]);
+  }
   calLines(false);
   g.restore();
 }
-function calOver() {  // over the blocks: the heads that stuck to the top of the view, and the family lines of the box under the pointer
+function calOver() {  // over the blocks: the axis strip (the dates and the hours), the family lines of the box under the pointer
   if (!CAL.plan) return;
-  g.save(); g.beginPath(); g.rect(0, TOP, W - RIGHT, H - BOTTOM - TOP); g.clip();
+  const A = calAxis(), fg = css("fg"), dim = css("dim"), ac = css("accent"), now = Date.now() / 1000;
+  g.save(); g.beginPath(); g.rect(0, A.top, A.right, A.bot - A.top); g.clip();
   if (hover) calLines(true);
-  calHeads(true);
+  g.fillStyle = rgba(css("bg"), 0.94); g.fillRect(0, A.top, A.right, CALHEAD);
+  g.strokeStyle = css("line2"); g.beginPath(); g.moveTo(0, A.top + CALHEAD + 0.5); g.lineTo(A.right, A.top + CALHEAD + 0.5); g.stroke();
+  let end = -1e9;  // the right end of the last label: a label that would run into it is left out
+  for (const t of A.ticks) {
+    const x = A.xAt(t.t) + 4;
+    g.font = `${t.major ? 600 : 400} 11px ${SANS}`;
+    const w = g.measureText(t.label).width;
+    if (x < end + 8 || x + w > A.right) continue;
+    g.fillStyle = t.major ? fg : dim; g.fillText(t.label, x, A.top + CALHEAD - 9);
+    end = x + w;
+  }
+  if (now >= A.P.t0 && now <= A.P.t1) {  // the mark of now: a small triangle on the strip
+    const x = A.xAt(now);
+    g.fillStyle = ac; g.beginPath(); g.moveTo(x - 4, A.top + CALHEAD - 6); g.lineTo(x + 4, A.top + CALHEAD - 6); g.lineTo(x, A.top + CALHEAD); g.fill();
+  }
+  if (!CAL.plan.pieces.length) {  // nothing ran in these dates
+    g.font = `600 14px ${SANS}`; g.fillStyle = dim; g.textAlign = "center";
+    g.fillText(`No session ran in ${scName(SCOPE)}.`, A.right / 2, A.top + CALHEAD + 56);
+    g.font = `12px ${SANS}`; g.fillText("Earlier and later are the arrows above; a double-click chooses other dates.", A.right / 2, A.top + CALHEAD + 78); g.textAlign = "left";
+  }
   g.restore();
 }
 function calBar(n, x, y, w, h, pc, t) {  // one block of a session
@@ -1622,7 +1886,8 @@ function calBar(n, x, y, w, h, pc, t) {  // one block of a session
 }
 function drawCal(n, t) {  // a session in the calendar: a bar for each of its blocks; the first block is its box (n.x, n.y, n.w, n.h)
   const P = CAL.plan, pcs = n.cal;
-  if (!P || !pcs || !pcs.length) return n.quick ? undefined : drawNode(n, t, 0);
+  if (!P) return n.quick ? undefined : drawNode(n, t, 0);  // the times are on their way: the grid stands in
+  if (!pcs || !pcs.length) return;  // a chat that ran outside the window has no block
   const k = cam.k, pw = (n.w || n.s) * k, ph = (n.h || n.s) * k;
   // a box opens as in the other layouts when it is as big as an open box; a quick box (no token count yet) opens only as the document
   // of the session on the stack, never as text: its level would be picked from a token count that it does not have
@@ -2098,7 +2363,9 @@ function load() {
 function loadGraph() {
   if (GRAPH.state !== "idle") return;
   GRAPH.state = "loading";
+  const seq = SCOPE_SEQ;
   api("graph").then(r => {
+    if (seq !== SCOPE_SEQ) return;  // the dates changed while this answer was on its way
     for (const info of r.nodes) {
       const n = nodes.get(info.id);
       if (n && n.quick) Object.assign(n, info, {quick: false, s: 70 * (0.3 + 0.7 * (info.pri || 0.5))}); else addRoot(info);
@@ -2109,8 +2376,9 @@ function loadGraph() {
     dirty = true;  // the tree and the radial tree hang from these links
     GRAPH.state = "ready";
     if (layout === "calendar") calNote();
-    else msg(r.nodes.length + " sessions. Click a box to zoom in, click it again to go back. Wheel zooms, drag pans, arrows move.");
-  }).catch(err => { GRAPH.state = "error"; msg(err.message + (KEY ? "" : " (no #k=token in the URL)")); });
+    else msg(`${r.nodes.length} sessions${SCOPE && SCOPE.gran !== "all" ? " in " + scName(SCOPE) : ""}. Click a box to zoom in, click it again to go back. Wheel zooms, drag pans, arrows move.`);
+    scopeRender();
+  }).catch(err => { if (seq !== SCOPE_SEQ) return; GRAPH.state = "error"; msg(err.message + (KEY ? "" : " (no #k=token in the URL)")); });
 }
 async function reveal(ids) {  // open the boxes along a path (session first) and zoom to the last
   let n = nodes.get(ids[0]);
@@ -2204,6 +2472,10 @@ addEventListener("mouseup", e => {
     if ($("side").classList.contains("on") && !hit.node.synthetic) show(hit.node.id, 1, false);
   }
 });
+cv.addEventListener("dblclick", e => {  // a double-click on the calendar, away from a box: the dates popup, with the date under the pointer
+  if (layout !== "calendar" || !CAL.plan || at(e.clientX, e.clientY)) return;
+  e.preventDefault(); scopeOpen(true, calAxis().tAt(e.clientX));
+});
 cv.addEventListener("wheel", e => {
   e.preventDefault();
   manual = true;
@@ -2258,7 +2530,16 @@ for (const [k, [label, icon]] of Object.entries(LAYOUT)) {  // the layout switch
   l.firstChild.onchange = () => setLayout(k);
   $("lay").append(l);
 }
+scopeBuild();
+(function scopeButton() {  // the first button of the arrangements: the dates that all of them show (the same popup as a double-click on the calendar)
+  const b = el("button", "tool"), svg = '<svg class="i" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3M4.5 10l2 2 4-4"/></svg>';
+  b.id = "scopebtn"; b.title = "Dates: the scope of every view (day, week, month, year, a range, all)"; b.setAttribute("aria-haspopup", "dialog");
+  b.innerHTML = svg + '<small id="scopebtn-t"></small>';
+  b.onclick = () => scopeOpen();
+  $("lay").prepend(b);
+})();
 setLayout(HASH.get("layout") || ARG.get("layout") || localStorage.getItem("breadcrumbs.layout") || "grid");
+scopeRender();
 $("follow").checked = HASH.get("follow") === "1" || ARG.get("follow") === "1";
 function resize() {
   DPR = devicePixelRatio || 1; W = innerWidth; H = innerHeight;
@@ -2287,7 +2568,6 @@ function frame(t) {
 }
 
 // -- content in view: the side panel shows the text of what was picked, and the map zooms to it ------
-const el = (tag, cls, s) => { const e = document.createElement(tag); if (cls) e.className = cls; if (s != null) e.textContent = s; return e; };
 const said = new Map();  // "id@level" -> the promise of crumb(id, level).text
 const SHOWN = new Map();  // crumb id -> the disclosure level that its answer showed (crumb().shown): under 3, handles only
 function seen(id, level) {

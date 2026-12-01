@@ -193,7 +193,7 @@ class LevelFour(PageCase):
         self.shot("level4-drag-bar")
         tab.drag(*path)
         tab.wait("DISCLOSE.level === 4 && GRAPH.state === 'ready' && roots.length > 0")
-        self.assertEqual(tab.js("[$('disclose-banner').hidden, TOP, $('disclose').classList.contains('l4'), GRANT.length > 0]"), [False, 102, True, True])
+        self.assertEqual(tab.js("[$('disclose-banner').hidden, TOP, $('disclose').classList.contains('l4'), GRANT.length > 0]"), [False, 132, True, True])
         banner = tab.js("$('disclose-banner').innerText")
         self.assertIn("Private text is shown", banner)
         self.assertRegex(banner, r"locks itself in \d+:\d\d")
@@ -210,7 +210,7 @@ class LevelFour(PageCase):
         self.shot("level4-banner")
         tab.click_on("#disclose-banner-lock")
         tab.wait("DISCLOSE.level === 2 && GRANT === '' && GRAPH.state === 'ready' && roots.length > 0")
-        self.assertEqual(tab.js("[$('disclose-banner').hidden, TOP]"), [True, 72])
+        self.assertEqual(tab.js("[$('disclose-banner').hidden, TOP]"), [True, 102])
         self.absent()
         self.assertFalse(tab.js("$('side').classList.contains('on')"), "the panel that held the text is closed")
         self.assertEqual([(l["from"], l["level"]) for l in self.log()[-2:]], [("2", "4"), ("4", "2")])
@@ -261,6 +261,117 @@ class LevelFour(PageCase):
             if isinstance(obj, view.View) and os.path.abspath(obj.root) == os.path.abspath(self.root) and not obj._closed:
                 return obj.gate
         raise AssertionError("no view")
+
+
+class DatesScope(PageCase):  # the layout is named in each address: the page keeps the last one in localStorage, and the tests share a browser
+    """The dates of the page: the calendar (first among the arrangements), the scope button and its popup, and the views that follow
+    the scope. The store lies on four days from 2026-11-18 (UTC); the clock of the run is later, so the page's own week is empty."""
+    SCOPE = "&scope=day@2026-11-19"  # appended to the hash of the page
+
+    def start(self, hash_="", empty=False):
+        tab = self.open("&layout=calendar" + hash_, ready=False)
+        tab.wait("typeof CAL === 'object' && CAL.state === 'ready' && CAL.plan !== null" + ("" if empty else " && roots.length > 0"))
+        return tab
+
+    def hash(self, tab):
+        return tab.js("decodeURIComponent(location.hash)")
+
+    def test_the_dates_button_comes_first_and_the_calendar_is_the_first_layout(self):
+        tab = self.open("&layout=grid", ready=False)
+        tab.wait("typeof GRAPH === 'object' && GRAPH.state === 'ready'")
+        order = tab.js("[...document.querySelectorAll('#lay > *')].map(e => e.id || e.querySelector('input').value)")
+        self.assertEqual(order, ["scopebtn", "calendar", "grid", "treemap", "tree", "radial", "force"])
+        b = tab.box("#scopebtn")
+        self.assertTrue(b["w"] > 20 and b["x"] + b["w"] <= 1280, "the dates button is on the screen at 1280 px: %r" % b)
+        self.no_errors()
+
+    def test_a_calendar_that_starts_on_an_empty_week_goes_to_the_newest_chat_and_says_the_dates(self):
+        tab = self.start()
+        self.assertTrue(tab.js("SCOPE.auto"))
+        self.assertEqual(tab.js("SCOPE.gran"), "week")
+        self.assertEqual(tab.js("CAL.plan.pieces.filter(p => !p.undated).length"), tab.js("roots.filter(a => a.cal && a.cal.length).length"))
+        self.assertGreater(tab.js("CAL.plan.pieces.length"), 0)
+        self.assertIn("2026", tab.js("$('scopetext').textContent"))
+        self.assertIn("week@", self.hash(tab))
+        self.shot("dates-calendar-week")
+        self.no_errors()
+
+    def test_back_and_forward_move_the_window_and_the_calendar_follows(self):
+        tab = self.start(self.SCOPE)
+        self.assertEqual(tab.js("$('scopetext').textContent"), "Thu 19 Nov 2026")
+        self.assertEqual(sorted(tab.js("CAL.recs.map(r => r.sid)")), ["local-deploy-0004", "local-teanotes-0003"])
+        day = tab.js("CAL.recs.length")
+        tab.click_on("#scopeback")
+        tab.wait("SCOPE.at !== null && $('scopetext').textContent === 'Wed 18 Nov 2026' && CAL.state === 'ready' && CAL.plan && CAL.recs.length > 0")
+        tab.click_on("#scopefwd")
+        tab.wait("$('scopetext').textContent === 'Thu 19 Nov 2026' && CAL.state === 'ready' && CAL.recs.length === %d" % day)
+        tab.key("[")
+        tab.wait("$('scopetext').textContent === 'Wed 18 Nov 2026'")
+        tab.key("]")
+        tab.wait("$('scopetext').textContent === 'Thu 19 Nov 2026'")
+        self.assertIn("day@2026-11-19", self.hash(tab))
+        self.no_errors()
+
+    def test_a_double_click_on_the_calendar_opens_the_popup_at_the_date_and_two_dates_set_the_scope(self):
+        tab = self.start(self.SCOPE)
+        tab.click_on("#scopegr [data-g=week]")
+        tab.wait("SCOPE.gran === 'week' && CAL.state === 'ready' && CAL.plan")
+        self.assertTrue(tab.js("$('scope-panel').hidden"))
+        b = tab.js("(() => { const A = calAxis(); return [A.xAt(CAL.plan.t0 + (CAL.plan.t1 - CAL.plan.t0) * 0.7), TOP + 300]; })()")
+        tab.js("document.querySelector('#g').dispatchEvent(new MouseEvent('dblclick', {clientX: %f, clientY: %f, bubbles: true, cancelable: true}))" % (b[0], b[1]))
+        tab.wait("!$('scope-panel').hidden")
+        self.assertRegex(tab.js("$('scope-from').value"), r"^2026-11-\d\d$")
+        self.assertEqual(tab.js("$('scope-from').value"), tab.js("$('scope-to').value"))
+        self.shot("dates-popup")
+        tab.js("$('scope-from').value = '2026-11-18'; $('scope-to').value = '2026-11-20'")
+        tab.click_on("#scope-apply")
+        tab.wait("SCOPE.gran === 'range' && $('scope-panel').hidden && CAL.state === 'ready' && CAL.plan")
+        self.assertEqual(tab.js("$('scopetext').textContent"), "Wed 18 Nov \u2013 Fri 20 Nov 2026")
+        self.assertIn("range@2026-11-18..2026-11-20", self.hash(tab))
+        self.assertEqual(tab.js("CAL.recs.every(r => r.t0 < SCOPE.to + 86400 && r.t1 >= SCOPE.from)"), True)
+        self.shot("dates-range")
+        self.no_errors()
+
+    def test_every_view_asks_inside_the_scope(self):
+        tab = self.open("&layout=calendar" + self.SCOPE, ready=False)
+        tab.wait("CAL.state === 'ready'")
+        win = tab.js("scWin(SCOPE)")
+        tab.js("""(() => { const urls = []; const f = window.fetch; window.fetch = (u, o) => { urls.push(String(u)); return f(u, o); }; window.__urls = urls; return 1; })()""")
+        tab.js("scopeRefresh()")
+        tab.wait("CAL.state === 'ready'")
+        tab.js("$('meaon').checked = true; meaSet(true)")
+        tab.wait("MEA.ready && !MEA.busy")
+        urls = tab.js("window.__urls")
+        for route in ("calendar", "measures"):
+            mine = [u for u in urls if "api/%s?" % route in u]
+            self.assertTrue(mine, route)
+            self.assertTrue(all("t0=%d" % win["t0"] in u and "t1=%d" % win["t1"] in u for u in mine), (route, mine))
+        cols = tab.js("MEA.dims.context.length")
+        self.assertEqual(cols, 24, "a day: one column an hour")
+        self.assertTrue(all(r.get("t0") is None or r["t0"] < win["t1"] for r in tab.js("MEA.dims.family")))
+        self.assertIn("Thu 19 Nov 2026", tab.js("$('meaon').closest('label').title"), "the label of the panel names the dates it shows")
+        self.assertTrue(tab.js("getComputedStyle($('meaon').closest('label').querySelector('.scn')).display !== 'none'"))
+        self.shot("dates-measures")
+        self.no_errors()
+
+    def test_the_graph_layouts_list_only_the_chats_of_the_dates_and_all_lists_every_chat(self):
+        tab = self.open("&layout=grid" + self.SCOPE, ready=False)
+        tab.wait("GRAPH.state === 'ready'")
+        inside = tab.js("roots.length")
+        self.assertEqual(sorted(tab.js("roots.map(a => a.session)")), ["local-deploy-0004", "local-teanotes-0003"])
+        tab.click_on("#scopegr [data-g=all]")
+        tab.wait("SCOPE.gran === 'all' && GRAPH.state === 'ready' && roots.length > %d" % inside)
+        self.assertEqual(tab.js("roots.length"), 8)
+        self.assertNotIn("scope", self.hash(tab))
+        self.no_errors()
+
+    def test_a_scope_with_no_chat_says_so_and_does_not_move(self):
+        tab = self.start("&scope=day@2026-01-05", empty=True)
+        self.assertEqual(tab.js("CAL.plan.pieces.length"), 0)
+        self.assertFalse(tab.js("SCOPE.auto"))
+        self.assertEqual(tab.js("$('scopetext').textContent"), "Mon 5 Jan 2026")
+        self.shot("dates-empty")
+        self.no_errors()
 
 
 class Phone(PageCase):
