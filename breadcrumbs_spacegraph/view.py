@@ -214,6 +214,7 @@ MODEL_USAGE_COLS = ("session_id", "model", "task", "estimated_cost_usd", "actual
 # The only columns that calendar() reads from state.db: ids, the channel (how the chat was made) and three times.
 CAL_COLS = ("id", "parent_session_id", "created_source", "started_at", "ended_at", "last_activity_at")
 CAL_MAX = 1000  # sessions in one answer of calendar()
+CAL_DB_DRIFT_MAX = 86400  # seconds: how far state.db's end may differ from the last crumb before the index wins
 
 
 # group: where the number is recorded. units: the context units in which it has a position (a number with no position
@@ -2111,8 +2112,10 @@ class View(Reader):
         t1 = max(ends) if ends else None
         if t0 is None:
             t0 = self._edge_ts(ref, False) or None
-        if t1 is None:
-            t1 = self._edge_ts(ref, True) or None
+        edge1 = self._edge_ts(ref, True) or None
+        # A maintenance stamp on an old session is not activity; the same interval serves every layout.
+        if t1 is None or (edge1 is not None and t1 > edge1 + CAL_DB_DRIFT_MAX):
+            t1 = edge1
         if t0 is None:
             t0 = t1
         if t1 is None or t1 < t0:
