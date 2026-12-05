@@ -157,6 +157,13 @@ svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stro
 #scopebar .sb.on{background:color-mix(in srgb,var(--accent) 24%,var(--card));color:var(--fg);border-color:var(--accent)}
 #scopebar #scopename{min-width:190px;padding:0 12px;color:var(--fg);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 #scopebar .gap{width:10px}
+@media (max-width:650px){
+  #scopebar{gap:4px;padding:0 5px}
+  #scopebar #scopename{min-width:0;white-space:nowrap;padding:0 6px;font-size:11px}
+  #scopetext{overflow:hidden;text-overflow:ellipsis}
+  #cal-linear{flex:none}
+  #scopebar :is(#scopegr,.gap,#scopen){display:none}
+}
 #scopebar #scopen{margin-left:auto;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scn{display:none;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:-1px;flex:none}  /* a dot: this panel shows the dates of the scope row only; the label's title names them */
 body.scoped .scn{display:inline-block}
@@ -432,6 +439,7 @@ body:has(#mea.on) #side{z-index:6}
   <button class="sb" id="scopenow" title="The same grain, at the unit that holds now">Now</button>
   <span class="gap"></span>
   <span id="scopegr"></span>
+  <button class="sb" id="cal-linear" hidden aria-label="Linear calendar" aria-pressed="true" title="Switch between the linear timeline and stacked days">Linear</button>
   <span id="scopen"></span>
 </div>
 <section id="scope-panel" hidden role="dialog" aria-label="Dates">
@@ -1003,14 +1011,16 @@ const LAYOUT = {
     '<path d="M4.4 9.9 6.1 5.1M8.3 4.8l3.3 3.6M5.3 11.2l5.4-.9"/>'],
 };
 const PAD = 22;  // the gap between two boxes in a fixed layout
-let layout = "grid", dirty = true;  // dirty: the sessions, their links or the window changed after the last arrange()
+const firstLayout = () => HASH.get("layout") || ARG.get("layout") || localStorage.getItem("breadcrumbs.layout") || "calendar";
+let layout = "calendar", dirty = true;  // dirty: the sessions, their links or the window changed after the last arrange()
 function setLayout(k) {
-  layout = k in LAYOUT ? k : "grid"; dirty = true; temp = Math.max(temp, 0.3); manual = false;
+  layout = Object.hasOwn(LAYOUT, k) ? k : "calendar"; dirty = true; temp = Math.max(temp, 0.3); manual = false;
   localStorage.setItem("breadcrumbs.layout", layout);
   for (const i of document.querySelectorAll("#lay input")) i.checked = i.value === layout;
   if (layout === "calendar" && SCOPE && SCOPE.gran === "all" && !SCOPE.user && GRAPH.started) {  // a calendar of every date is no day planner: the page takes this week, and says so in the bar
     SCOPE = {gran: "week", at: null, from: null, to: null, auto: true}; SCOPE_SEQ++; scopeKeep(); scopeRefresh(); scopeRender(); return;
   }
+  scopeRender();
   if (layout === "calendar") { CAL.noted = false; calLoad(); }  // the times of the sessions come from /api/calendar, once
   else if (GRAPH.started) loadGraph();  // another layout wants the cue words and the sizes that only the graph has
 }
@@ -1105,18 +1115,23 @@ function ringsAt(t, c) {  // the hub in the middle and each depth on a ring; a s
     for (const k of n.sub) { turn(k, a, depth + 1); a += 2 * Math.PI * k.span / t.span; }
   };
   turn(t, -Math.PI / 2, 0);
-  const d = Math.SQRT2 * (c + PAD / 2), chord = da => d / 2 / Math.sin(Math.min(Math.PI, da) / 2);  // squares d apart never touch
+  const d = Math.SQRT2 * (c + PAD / 2);  // squares with centres d apart never touch
   let r = 0;
   t.rings = [];  // the radii, for the guide circles that draw() shows
   by.forEach((ring, i) => {  // each ring outside the last one, and so wide that two boxes next to each other on it do not touch
-    if (i) t.rings.push(r = Math.max(r + d, ...ring.map((n, j) => j ? chord(n.ang - ring[j - 1].ang) : ring.length > 1 ? chord(2 * Math.PI - ring[ring.length - 1].ang + n.ang) : 0)));
-    for (const n of ring) { n.lx = r * Math.cos(n.ang); n.ly = r * Math.sin(n.ang); }
+    // Leaf weights set traversal order and preferred angles, not separation: two small branches
+    // beside a huge one used to force a mostly empty ring. Space each depth evenly and rotate it
+    // toward its preferred angles, keeping the order of the branches.
+    const count = ring.length, step = 2 * Math.PI / count;
+    const offset = ring.reduce((sum, n, j) => sum + n.ang - j * step, 0) / count;
+    if (i) t.rings.push(r = Math.max(r + d, count > 1 ? d / (2 * Math.sin(step / 2)) : 0));
+    ring.forEach((n, j) => { const a = offset + j * step; n.lx = r * Math.cos(a); n.ly = r * Math.sin(a); });
   });
   return block(t, c, r);
 }
 
-// -- the calendar layout: a continuous day planner ---------------------------------------------------------------
-// ONE horizontal time axis, the past on the left and the newest on the right: no bands, no wrapping at midnight. A session is a
+// -- the calendar layout: a day planner ---------------------------------------------------------------
+// A linear time axis or stacked local days, with earlier time to the left. A session is a
 // block from its start to its end; blocks that overlap in time take lanes below one another, and a chat that has a parent
 // (state.db parent_session_id) sits in a lane under its parent when it can, with a thin line between the two. The dates that the
 // axis spans are the SCOPE of the whole page (day, week, month, year, a range of dates, or all): the calendar draws exactly that
@@ -1325,7 +1340,58 @@ function calPlan(items, o = {}) {  // items: [{key, t0, t1, parent}] (seconds; p
   }
   return plan;
 }
-function calApply(plan, roots) {  // the place of each box (tx, ty, tw, th) is its block; roots[i].cal lists its blocks (one, or none when it is out of the window)
+function calStack(items, win) {
+  const plan = calPlan(items, win), dated = items.filter(it => Number.isFinite(it.t0));
+  const days = [], pieces = [], lines = [], byKey = new Map(), linked = new Set();
+  const header = 72, gap = 18;
+  let y = 0;
+  // Each band uses a local midnight-to-midnight axis (23 or 25 hours at clock changes).
+  // Omit long runs of inactive days in broad windows; the range itself does not change.
+  const dense = plan.t1 - plan.t0 <= 31 * 86400;
+  const active = dated.map(it => ({it, end: Math.max(it.t0, Number.isFinite(it.t1) ? it.t1 : it.t0)}))
+    .filter(({it, end}) => it.t0 < plan.t1 && end >= plan.t0).sort((a, b) => a.it.t0 - b.it.t0);
+  const firstDay = calDay(plan.t0);
+  let i = 0, live = [];
+  for (let d = firstDay; d < plan.t1;) {
+    const next = calNext(d);
+    live = live.filter(({end}) => end > d);
+    while (i < active.length && active[i].it.t0 < next) {
+      const a = active[i++];
+      if (a.end > d || a.it.t0 >= d || d === firstDay) live.push(a);
+    }
+    if (!dense && !live.length) {
+      if (i === active.length) break;
+      d = Math.max(next, calDay(active[i].it.t0)); continue;
+    }
+    const row = calPlan(live.map(a => a.it), {t0: d, t1: next});
+    const y0 = y, body = y + header;
+    y = body + Math.max(row.h, 48) + gap;
+    days.push({t0: d, t1: next, y0, body, y1: y - gap});
+    for (const l of row.lines) if (!byKey.has(l.to)) {
+      l.ay += body; l.by += body; lines.push(l); linked.add(l.to);
+    }
+    for (const p of row.pieces) {
+      p.first = !byKey.has(p.key);
+      if (p.first) byKey.set(p.key, []);
+      p.y0 += body; p.y1 += body; pieces.push(p); byKey.get(p.key).push(p);
+    }
+    d = next;
+  }
+  for (const it of dated) {  // a parent from another day connects to the first piece of its child
+    if (!it.parent || it.parent === it.key || linked.has(it.key)) continue;
+    const child = byKey.get(it.key)?.[0], parent = byKey.get(it.parent);
+    if (!child || !parent) continue;
+    const prior = parent.findLast(p => p.y1 <= child.y0), p = prior || parent[0];
+    lines.push({from: it.parent, to: it.key, kind: "flow", ax: prior ? p.x1 : p.x0, ay: (p.y0 + p.y1) / 2, bx: child.x0, by: (child.y0 + child.y1) / 2});
+  }
+  // Preserve undated sessions below the day bands, as in the linear calendar.
+  if (plan.undated) {
+    for (const p of plan.pieces) if (p.undated) pieces.push({...p, y0: y + p.y0 - plan.undatedY, y1: y + p.y1 - plan.undatedY});
+    y += plan.h - plan.undatedY;
+  }
+  return {...plan, days, pieces, lines, h: y};
+}
+function calApply(plan, roots) {  // the place of each box (tx, ty, tw, th) is its block; roots[i].cal lists its blocks (at most one per day band)
   const ox = plan.ox = -plan.w / 2, oy = plan.oy = -plan.h / 2, by = new Map(roots.map(a => [a.key, a]));
   for (const a of roots) a.cal = [];
   for (const p of plan.pieces) { const a = by.get(p.key); if (a) a.cal.push(p); }
@@ -1336,7 +1402,7 @@ function calApply(plan, roots) {  // the place of each box (tx, ty, tw, th) is i
   return plan;
 }
 // @cal-plan end
-const CAL = {state: "idle", recs: [], hasDb: false, at: 0, plan: null, capped: false};  // state: idle, loading, ready or error
+const CAL = {linear: true, state: "idle", recs: [], hasDb: false, at: 0, plan: null, capped: false};  // state: idle, loading, ready or error
 const el = (tag, cls, s) => { const e = document.createElement(tag); if (cls) e.className = cls; if (s != null) e.textContent = s; return e; };
 let SCOPE_SEQ = 0;  // counts the changes of the scope: an answer that was asked before a change is dropped when it comes
 function calLoad() {  // the times of the sessions of the scope: once, and again 30 s after the last answer if the layout is chosen again
@@ -1373,7 +1439,7 @@ const calLabel = n => n.kind !== "sess" ? name(n) : n.quick ? calTitle(n) : name
 function calArrange() {  // false while the times are not in: the grid stands in
   if (CAL.state !== "ready") return false;
   const keyOf = new Map(roots.filter(a => a.session).map(a => [a.session, a.key])), w = scWin(SCOPE);
-  CAL.plan = calApply(calPlan(roots.map(a => {
+  CAL.plan = calApply((CAL.linear ? calPlan : calStack)(roots.map(a => {
     const r = CAL.by.get(a.id);
     return {key: a.key, t0: r ? r.t0 : null, t1: r ? r.t1 : null, parent: r && r.parent ? keyOf.get(r.parent) || null : null};
   }), w ? {t0: w.t0, t1: w.t1} : {}), roots);
@@ -1395,19 +1461,20 @@ function calNote() {  // what the picture shows, in the status line
 // not listed. It is kept in the address (#scope=week@2026-11-30) and nowhere else. A scope that the page chose itself (auto) moves
 // to the newest chat when its dates hold nothing; a scope that the person chose never moves.
 function scopeInit() {
-  const want = scParse(HASH.get("scope") || ARG.get("scope")), lay = HASH.get("layout") || ARG.get("layout") || localStorage.getItem("breadcrumbs.layout");
+  const want = scParse(HASH.get("scope") || ARG.get("scope")), lay = firstLayout();
   if (want) return Object.assign(want, {user: true});
-  return lay === "calendar" ? {gran: "week", at: null, from: null, to: null, auto: true} : {gran: "all", at: null, from: null, to: null};
+  return (lay === "calendar" || !Object.hasOwn(LAYOUT, lay)) ? {gran: "week", at: null, from: null, to: null, auto: true} : {gran: "all", at: null, from: null, to: null};
 }
 function scopeKeep() {  // the address follows the scope, with no new entry in the history
   const h = new URLSearchParams(location.hash.slice(1));
-  if (SCOPE.gran === "all") h.delete("scope"); else h.set("scope", scText(SCOPE));
+  h.set("scope", scText(SCOPE));
   const s = h.toString();
   history.replaceState(null, "", location.pathname + location.search + (s ? "#" + s : ""));
 }
 function scopeSet(sc, user = true) {  // the one place that changes the scope: the state, the address, the views
   SCOPE = Object.assign({at: null, from: null, to: null}, sc, user ? {user: true, auto: false} : {});
   SCOPE_SEQ++; scopeKeep(); scopeRefresh(); scopeRender();
+  if (user && !$("scope-panel").hidden) scopeFill();
 }
 function scopeRefresh() {  // nothing that was drawn for the dates before stays: the map is read again, the panels ask again
   nodes.clear(); roots.length = 0; cueEdges.length = 0; stack.length = 1; dropped = 0; hover = null; agentIds = [];
@@ -1417,14 +1484,18 @@ function scopeRefresh() {  // nothing that was drawn for the dates before stays:
   showTrail(); load(); trk(); context();
   MEA.ready = false; MEA.rowTot.clear(); if (MEA.on) meaLoad();
 }
-function scopeStep(n) { if (SCOPE.gran !== "all") scopeSet(scStep(SCOPE, n)); }
+function scopeStep(n) { scopeSet(scStep(SCOPE.gran === "all" ? {gran: "week"} : SCOPE, n)); }
 function scopeRender() {
   if (!SCOPE) return;
   const all = SCOPE.gran === "all", name = scName(SCOPE);
   document.body.classList.toggle("scoped", !all);
   $("scopetext").textContent = name;
-  $("scopeback").disabled = $("scopefwd").disabled = all;
-  $("scopenow").disabled = all || (SCOPE.at == null && SCOPE.gran !== "range");
+  $("scopenow").disabled = !all && SCOPE.at == null && SCOPE.gran !== "range";
+  const linear = $("cal-linear");
+  linear.hidden = layout !== "calendar";
+  linear.setAttribute("aria-pressed", String(CAL.linear));
+  linear.classList.toggle("on", CAL.linear);
+  linear.textContent = CAL.linear ? "Linear" : "Stacked days";
   for (const b of $("scopegr").children) b.classList.toggle("on", b.dataset.g === SCOPE.gran);
   for (const b of $("scope-grains").children) b.classList.toggle("on", b.dataset.g === SCOPE.gran);
   const n = layout === "calendar" && CAL.plan ? CAL.plan.pieces.filter(p => !p.undated && p.first).length : roots.length;
@@ -1432,15 +1503,17 @@ function scopeRender() {
     `${n} ${n === 1 ? "session" : "sessions"}${CAL.capped && layout === "calendar" ? " (the newest 300)" : ""}${all ? "" : " in these dates"}`;
   for (const t of document.querySelectorAll(".scn")) t.parentElement.title = (t.parentElement.dataset.t || (t.parentElement.dataset.t = t.parentElement.title)) + (all ? "" : " \u2014 " + name);
   const b = $("scopebtn-t"); if (b) b.textContent = name;
-  const w = scWin(SCOPE);
-  if (!$("scope-panel").hidden) { $("scope-from").value = w ? scIso(w.t0) : ""; $("scope-to").value = w ? scIso(w.t1 - 1) : ""; }
+}
+function scopeFill(ts) {
+  const w = scWin(SCOPE) || scWin({gran: "week"});
+  $("scope-from").value = scIso(ts ?? w.t0);
+  $("scope-to").value = scIso(ts ?? (w.t1 - 1));
 }
 function scopeOpen(on, ts) {  // the dates popup; ts: the time under a double-click, which fills both dates
   const panel = $("scope-panel");
   panel.hidden = on === false ? true : on === true ? false : !panel.hidden;
   if (panel.hidden) return;
-  scopeRender();
-  if (ts != null) $("scope-from").value = $("scope-to").value = scIso(ts);
+  scopeFill(ts);
   $("scope-status").textContent = ""; $("scope-status").classList.remove("bad");
   $("scope-apply").focus();
 }
@@ -1462,6 +1535,11 @@ function scopeBuild() {  // called once, after el() and GRAPH exist and before t
     b.onclick = () => scopeSet(Object.assign({at: null, from: null, to: null}, scopePresets().find(x => x[0] === label)[1]));  // read again at each click: "Today" is today
     $("scope-presets").append(b);
   }
+  $("cal-linear").onclick = () => {
+    CAL.linear = !CAL.linear;
+    dirty = true; manual = false;
+    scopeRender();
+  };
   $("scopeback").onclick = $("scope-back").onclick = () => scopeStep(-1);
   $("scopefwd").onclick = $("scope-fwd").onclick = () => scopeStep(1);
   $("scopenow").onclick = () => scopeSet(scLive(SCOPE));
@@ -1548,7 +1626,7 @@ let dropped = 0;
 function aimCal() {  // the whole window, from its left to its right edge, the first lane under the axis strip
   const P = CAL.plan, vw = W - RIGHT - 30, vh = H - TOP - BOTTOM, k = clamp(vw / P.w, 0.02, 1e6);
   tgt.k = k; tgt.x = 0;
-  tgt.y = P.oy + (vh / 2 - CALHEAD - 10) / k;
+  tgt.y = P.oy + (vh / 2 - (P.days?.length ? 0 : CALHEAD) - 10) / k;
 }
 function aimTop() {
   const n = nodes.get(stack[stack.length - 1]);
@@ -1562,7 +1640,8 @@ function aimTop() {
   if (layout === "calendar" && CAL.state === "ready" && CAL.plan) return aimCal();
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const a of roots) {
-    const hw = a.w / 2, hh = a.h / 2;
+    const ring = layout === "radial" && !a.tup && a.rings ? a.rings.at(-1) || 0 : 0;
+    const hw = Math.max(ring, a.w / 2), hh = Math.max(ring, a.h / 2);
     x0 = Math.min(x0, a.x - hw); y0 = Math.min(y0, a.y - hh); x1 = Math.max(x1, a.x + hw); y1 = Math.max(y1, a.y + hh + 16 / cam.k);
   }
   if (roots.length) aim(x0 - 8, y0 - 8, x1 + 8, y1 + 8);
@@ -1802,10 +1881,47 @@ function calAxis() {  // what the strip, the lines and the pointer share: the sc
   const v0 = Math.max(P.t0, tAt(0)), v1 = Math.min(P.t1, tAt(right)), room = Math.max(2, (xAt(v1) - xAt(v0)) / 74);
   return {P, x0, x1, span, right, tAt, xAt, v0, v1, ticks: v1 > v0 ? scTicks(v0, v1, room) : [], top: TOP, bot: H - BOTTOM};
 }
+function calDaysDraw(P) {
+  const left = sx(P.ox), width = P.w * cam.k, right = left + width;
+  const now = Date.now() / 1000;
+  for (const day of P.days) {
+    const y = sy(P.oy + day.y0), body = sy(P.oy + day.body), bottom = sy(P.oy + day.y1);
+    if (bottom < TOP) continue;
+    if (y > H - BOTTOM) break;
+    g.fillStyle = rgba(css("fg"), 0.035); g.fillRect(left, y, width, bottom - y);
+    const marks = scTicks(day.t0, day.t1, width / 85);
+    const pos = t => left + width * (t - day.t0) / (day.t1 - day.t0);
+    const labelX = Math.max(left + 6, 6);
+    if (body - y >= 14 && labelX + 70 < right) {
+      g.font = `600 11px ${SANS}`; g.fillStyle = css("fg");
+      g.fillText(scDate(day.t0), labelX, y + 12);
+    }
+    for (const m of marks) {
+      const x = pos(m.t);
+      g.strokeStyle = css("line"); g.beginPath(); g.moveTo(x, body); g.lineTo(x, bottom); g.stroke();
+      if (!m.major && body - y >= 28 && x > 0 && x + 38 < right) {
+        g.font = `11px ${SANS}`; g.fillStyle = css("dim"); g.fillText(m.label, x + 3, body - 4);
+      }
+    }
+    if (now >= day.t0 && now < day.t1) {
+      const x = pos(now);
+      g.strokeStyle = css("accent"); g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x, body); g.lineTo(x, bottom); g.stroke(); g.setLineDash([]);
+    }
+  }
+}
+function calPointer(x, y) {
+  const P = CAL.plan, A = calAxis();
+  if (x < A.x0 || x >= A.x1) return null;
+  if (!P.days) return A.tAt(x);
+  const wy = cam.y + (y - midY()) / cam.k - P.oy;
+  const day = P.days.find(d => d.y0 <= wy && wy < d.y1);
+  return day ? day.t0 + (x - A.x0) / (A.x1 - A.x0) * (day.t1 - day.t0) : null;
+}
 function calUnder() {  // the day stripes, the lines of the marks, the line of now, then the family lines: all under the blocks
   if (!CAL.plan) return;  // the grid stands in until the times come
   const A = calAxis(), fg = css("fg"), ac = css("accent"), now = Date.now() / 1000;
   g.save(); g.beginPath(); g.rect(0, A.top, A.right, A.bot - A.top); g.clip();
+  if (A.P.days?.length) { calDaysDraw(A.P); calLines(false); g.restore(); return; }
   if (A.v1 - A.v0 <= 70 * 86400) {  // a day stripe for each other day, so that the eye finds the midnights between the blocks
     for (let d = calDay(A.v0), i = 0; d < A.v1 && i < 100; d = calNext(d), i++) {
       if (Math.round(d / 86400) % 2) continue;
@@ -1828,6 +1944,7 @@ function calOver() {  // over the blocks: the axis strip (the dates and the hour
   const A = calAxis(), fg = css("fg"), dim = css("dim"), ac = css("accent"), now = Date.now() / 1000;
   g.save(); g.beginPath(); g.rect(0, A.top, A.right, A.bot - A.top); g.clip();
   if (hover) calLines(true);
+  if (A.P.days?.length && A.P.pieces.length) { g.restore(); return; }
   g.fillStyle = rgba(css("bg"), 0.94); g.fillRect(0, A.top, A.right, CALHEAD);
   g.strokeStyle = css("line2"); g.beginPath(); g.moveTo(0, A.top + CALHEAD + 0.5); g.lineTo(A.right, A.top + CALHEAD + 0.5); g.stroke();
   let end = -1e9;  // the right end of the last label: a label that would run into it is left out
@@ -2474,7 +2591,7 @@ addEventListener("mouseup", e => {
 });
 cv.addEventListener("dblclick", e => {  // a double-click on the calendar, away from a box: the dates popup, with the date under the pointer
   if (layout !== "calendar" || !CAL.plan || at(e.clientX, e.clientY)) return;
-  e.preventDefault(); scopeOpen(true, calAxis().tAt(e.clientX));
+  e.preventDefault(); scopeOpen(true, calPointer(e.clientX, e.clientY));
 });
 cv.addEventListener("wheel", e => {
   e.preventDefault();
@@ -2538,8 +2655,7 @@ scopeBuild();
   b.onclick = () => scopeOpen();
   $("lay").prepend(b);
 })();
-setLayout(HASH.get("layout") || ARG.get("layout") || localStorage.getItem("breadcrumbs.layout") || "grid");
-scopeRender();
+setLayout(firstLayout());
 $("follow").checked = HASH.get("follow") === "1" || ARG.get("follow") === "1";
 function resize() {
   DPR = devicePixelRatio || 1; W = innerWidth; H = innerHeight;

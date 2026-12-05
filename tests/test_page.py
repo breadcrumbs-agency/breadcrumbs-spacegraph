@@ -67,7 +67,7 @@ class PageCase(unittest.TestCase):
         tab = self.tab
         tab.events.clear()
         tab.goto("about:blank")
-        tab.goto(self.url + more)
+        tab.goto(self.url + more + ('&layout=grid' if ready and '&layout=' not in more else ''))
         if ready:
             tab.wait("typeof GRAPH === 'object' && GRAPH.state === 'ready' && roots.length > 0 && !$('disclose').hidden")
         return tab
@@ -285,6 +285,72 @@ class DatesScope(PageCase):  # the layout is named in each address: the page kee
         self.assertTrue(b["w"] > 20 and b["x"] + b["w"] <= 1280, "the dates button is on the screen at 1280 px: %r" % b)
         self.no_errors()
 
+    def test_fresh_view_starts_in_a_shared_calendar_week(self):
+        self.open("&layout=grid")
+        self.tab.js("localStorage.removeItem('breadcrumbs.layout')")
+        tab = self.open(ready=False)
+        tab.wait("typeof CAL === 'object' && (CAL.state === 'ready' || GRAPH.state === 'ready')")
+        self.assertEqual(tab.js("[layout, SCOPE.gran]"), ["calendar", "week"])
+
+    def test_all_dates_has_week_defaults_for_the_dialog_and_arrows(self):
+        tab = self.start("&scope=all")
+        tab.click_on("#scopename")
+        self.assertEqual(tab.js("$('scope-from').value"), tab.js("scIso(scAlign('week', Date.now() / 1000))"))
+        tab.click_on("#scope-back")
+        tab.wait("SCOPE.gran === 'week' && CAL.state === 'ready'")
+        self.assertEqual(tab.js("SCOPE.at"), tab.js("scStep({gran:'week'}, -1).at"))
+
+    def test_stacking_days_does_not_change_the_shared_window(self):
+        tab = self.start("&scope=range@2026-11-18..2026-11-20")
+        scope = self.hash(tab)
+        self.assertEqual(tab.js("$('cal-linear')?.getAttribute('aria-pressed')"), "true")
+        tab.click_on("#cal-linear")
+        tab.wait("CAL.plan.days && CAL.plan.days.length === 3")
+        self.assertEqual(tab.js("CAL.plan.days.map(d => scIso(d.t0))"), ["2026-11-18", "2026-11-19", "2026-11-20"])
+        self.assertEqual(self.hash(tab), scope)
+        self.assertEqual(tab.js("new Set(CAL.plan.pieces.map(p => p.key)).size"), tab.js("CAL.recs.length"))
+        self.assertEqual(tab.js("CAL.plan.pieces.filter(p => p.first).length"), tab.js("CAL.recs.length"))
+        tab.js("new Promise(r => setTimeout(r, 600))")
+        self.shot("dates-stacked-days")
+        tab.click_on("#cal-linear")
+        tab.wait("!CAL.plan.days")
+        tab.click_on("#lay label:has([value=radial])")
+        tab.wait("layout === 'radial' && GRAPH.state === 'ready' && !dirty")
+        self.assertEqual(self.hash(tab), scope)
+        self.assertEqual(set(tab.js("roots.map(a => a.session)")), set(tab.js("CAL.recs.map(r => r.sid)")))
+        self.assertTrue(tab.js("$('cal-linear').hidden"))
+        tab.js("new Promise(r => setTimeout(r, 600))")
+        self.shot("dates-radial")
+        self.no_errors()
+
+    def test_stacked_midnight_splits_a_session_and_keeps_cross_day_family_links(self):
+        tab = self.start(self.SCOPE)
+        tab.send("Emulation.setTimezoneOverride", timezoneId="America/Chicago")
+        try:
+            result = tab.js("""(() => {
+              const t0 = scFromIso('2026-11-01'), t1 = scShift('day', t0, 2), next = calNext(t0);
+              const p = calStack([{key:'p', t0:next-1800, t1:next+1800},
+                                  {key:'q', t0:next-3600, t1:next-2700},
+                                  {key:'c', parent:'q', t0:next+3600, t1:next+5400}], {t0,t1});
+              return {pieces: p.pieces.filter(x => x.key === 'p').map(x => [x.first, x.cutL, x.cutR]),
+                      hours: p.days.map(d => (d.t1-d.t0)/3600), links: p.lines.map(l => [l.from,l.to])};
+            })()""")
+        finally:
+            tab.send("Emulation.setTimezoneOverride", timezoneId="")
+        self.assertEqual(result, {"pieces": [[True, False, True], [False, True, False]], "hours": [25, 24], "links": [["q", "c"]]})
+
+    def test_radial_does_not_inflate_sparse_inner_rings(self):
+        tab = self.open("&layout=radial" + self.SCOPE)
+        result = tab.js("""(() => {
+          const leaf = () => ({sub: []});
+          const tree = {sub: [leaf(), leaf(), {sub: Array.from({length: 30}, leaf)}]};
+          ringsAt(tree, 70);
+          return {inner: tree.rings[0], spacing: Math.min(...tree.sub.flatMap((a, i) => tree.sub.slice(i + 1).map(b => Math.hypot(a.lx-b.lx, a.ly-b.ly))))};
+        })()""")
+        self.assertLess(result["inner"], 150)
+        self.assertGreater(result["spacing"], 100)
+        self.no_errors()
+
     def test_a_calendar_that_starts_on_an_empty_week_goes_to_the_newest_chat_and_says_the_dates(self):
         tab = self.start()
         self.assertTrue(tab.js("SCOPE.auto"))
@@ -362,7 +428,9 @@ class DatesScope(PageCase):  # the layout is named in each address: the page kee
         tab.click_on("#scopegr [data-g=all]")
         tab.wait("SCOPE.gran === 'all' && GRAPH.state === 'ready' && roots.length > %d" % inside)
         self.assertEqual(tab.js("roots.length"), 8)
-        self.assertNotIn("scope", self.hash(tab))
+        self.assertIn("scope=all", self.hash(tab))
+        tab.js("location.reload()")
+        tab.wait("GRAPH.state === 'ready' && SCOPE.gran === 'all' && roots.length === 8")
         self.no_errors()
 
     def test_a_scope_with_no_chat_says_so_and_does_not_move(self):
