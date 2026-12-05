@@ -10,7 +10,14 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
 /* the chrome follows the session graph of opencode_spacegraph: a toolbar, a path row, a side panel */
 #bar{position:fixed;top:0;left:0;right:0;height:42px;display:flex;align-items:center;gap:2px;padding:0 10px;
-  background:var(--panel);border-bottom:1px solid var(--line);z-index:5}
+  background:var(--panel);border-bottom:1px solid var(--line);z-index:5;overflow-x:auto;scrollbar-width:none}
+#bar > :not(#agent){flex-shrink:0}
+@media (max-width:700px){
+  #bar #brand{margin-right:4px}
+  #bar #brand > span{display:none}
+  #bar #lay{margin-left:2px;padding-left:2px}
+  #bar #lay .tool{padding-inline:6px}
+}
 #brand{display:flex;align-items:center;gap:8px;font-weight:600;margin-right:12px;white-space:nowrap}
 #brandmark{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:12px;
   background:linear-gradient(135deg,#5b9cff,#9b8cff)}
@@ -422,13 +429,13 @@ body:has(#mea.on) #side{z-index:6}
 <div id="bar">
   <div id="brand"><button id="brandmark" title="Breadcrumbs settings" aria-label="Open Breadcrumbs settings"><svg viewBox="0 0 58 58" aria-hidden="true"><g fill="#0b0b0d"><circle cx="12" cy="44" r="5"/><circle cx="26" cy="34" r="5"/><circle cx="38" cy="22" r="5.5"/><circle cx="48" cy="10" r="6"/></g></svg></button><span>breadcrumbs</span><span id="brandlinks"><a id="agency-pages" href="https://breadcrumbs-agency.github.io/" target="_blank" rel="noopener" title="Breadcrumbs Agency GitHub Pages">agency pages</a><a id="agency-repo" href="https://github.com/breadcrumbs-agency/breadcrumbs-codex" target="_blank" rel="noopener" title="Breadcrumbs Codex repository">repo</a></span><span id="harness" hidden><img id="hicon" alt="" width="20" height="20"><span id="hname"></span><span id="hlinks"><a id="hpages" target="_blank" rel="noopener" title="Harness GitHub Pages">pages</a><a id="hrepo" target="_blank" rel="noopener" title="Harness repository">repo</a></span></span></div>
   <button class="tool" id="disclose" hidden aria-haspopup="dialog"></button>
+  <div id="lay"></div>
   <button class="tool" id="home" title="All sessions"><svg class="i" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Overview</button>
   <label class="tool"><input type="checkbox" id="ctxon"><svg class="i" viewBox="0 0 16 16"><path d="M2 4h7M5 8h9M2 12h5"/></svg>Context<small class="scn"></small></label>
   <label class="tool"><input type="checkbox" id="trkon"><svg class="i" viewBox="0 0 16 16"><path d="M2 13V3M2 13h12M4 10l3-3 2 2 4-5"/></svg>Size<small class="scn"></small></label>
   <label class="tool" title="Measures: numbers by scope, context, family and inclusion, with where each one came from"><input type="checkbox" id="meaon"><svg class="i" viewBox="0 0 16 16"><path d="M3 14V8M7 14V3M11 14V6M15 14V10"/></svg>Measures<small class="scn"></small></label>
   <label class="tool"><input type="checkbox" id="follow"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/></svg>Follow the agent</label>
   <button class="tool" id="rec" title="Record the graph from inception: the map is cleared and built again while the canvas is captured to a video file. Press again to stop."><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="currentColor"/><circle cx="8" cy="8" r="6"/></svg>Record</button>
-  <div id="lay"></div>
   <div id="agent"></div>
   <div id="find"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input id="q" placeholder="Find in memory"></div>
 </div>
@@ -1635,7 +1642,11 @@ function aimTop() {
     let hw = (n.w || n.s) * 0.52, hh = (n.h || n.s) * 0.52;
     // a calendar block is long and low: the camera fits its height, so that it opens as a document like any box, not its width
     if (layout === "calendar" && n.cal && n.cal.length) hw = Math.min(hw, hh * (W - RIGHT - 30) / (H - TOP - BOTTOM - 16));
-    return aim(n.x - hw, n.y - hh, n.x + hw, n.y + hh);
+    aim(n.x - hw, n.y - hh, n.x + hw, n.y + hh);
+    // Fitting the long edge of a narrow cell can leave the short edge too small to open.
+    if (layout === "treemap" && n.kind === "sess" && n.session)
+      tgt.k = Math.max(tgt.k, (OPEN + 1) / (2 * Math.min(hw, hh) / 1.04));
+    return;
   }
   if (layout === "calendar" && CAL.state === "ready" && CAL.plan) return aimCal();
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

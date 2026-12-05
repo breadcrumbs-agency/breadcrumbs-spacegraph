@@ -339,6 +339,19 @@ class DatesScope(PageCase):  # the layout is named in each address: the page kee
             tab.send("Emulation.setTimezoneOverride", timezoneId="")
         self.assertEqual(result, {"pieces": [[True, False, True], [False, True, False]], "hours": [25, 24], "links": [["q", "c"]]})
 
+    def test_treemap_focus_opens_a_wide_session(self):
+        tab = self.open("&layout=treemap&scope=all")
+        tab.wait("!dirty")
+        self.assertTrue(tab.js("""(() => {
+          const a = roots[0];
+          Object.assign(a, {w: 1200, h: 40});
+          stack.push(a.key);
+          aimTop();
+          const opens = tgt.k * a.h >= OPEN;
+          stack.pop();
+          return opens;
+        })()"""))
+
     def test_radial_does_not_inflate_sparse_inner_rings(self):
         tab = self.open("&layout=radial" + self.SCOPE)
         result = tab.js("""(() => {
@@ -447,6 +460,16 @@ class Phone(PageCase):
     DISCLOSE = 4
     SIZE = (390, 844)
     TOUCH = True
+
+    def test_layout_switches_are_reachable_on_a_phone(self):
+        tab = self.open("&layout=grid")
+        for kind in ("calendar", "radial", "treemap"):
+            selector = f"#lay label:has([value={kind}])"
+            box = tab.box(selector)
+            self.assertLessEqual(box["x"] + box["w"], self.SIZE[0], kind)
+            tab.tap(box["cx"], box["cy"])
+            tab.wait(f"layout === '{kind}' && !dirty")
+        self.no_errors()
 
     def test_a_finger_slides_the_bar(self):
         tab = self.open()
