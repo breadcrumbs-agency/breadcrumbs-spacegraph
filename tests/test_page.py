@@ -231,6 +231,13 @@ class LevelFour(PageCase):
         self.assertEqual(len(self.log()), before, "nothing was asked")
         self.no_errors()
 
+    def test_a_quick_flick_of_the_thumb_is_a_slide(self):
+        tab = self.open()
+        b, path = self.slide(tab)
+        tab.drag(*path, steps=2, pause=0)  # two moves: the value jumps by half the bar between events
+        tab.wait("DISCLOSE.level === 4")
+        self.no_errors()
+
     def slide_again(self, tab, to):
         b = tab.box("#disclose-slide")
         return b, (b["x"] + 24, b["cy"], b["x"] + 24 + (b["w"] - 30) * to, b["cy"])

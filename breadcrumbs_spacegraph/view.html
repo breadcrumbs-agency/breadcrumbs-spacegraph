@@ -908,15 +908,15 @@ $("disclose-close").addEventListener("click", () => discloseOpen(false));
 for (const id of ["disclose-lock", "disclose-banner-lock"]) $(id).addEventListener("click", () => discloseAsk(null));
 (function discloseSlide() {  // the bar of level 4. A slide starts at the start: a press at the end of the bar is no slide.
   const bar = $("disclose-slide"), fill = $("disclose-slide-fill");
-  let prev = 0, clean = true, keys = false;
+  let clean = true, keys = false;  // clean: the press began on the thumb at the start (a press on the track, at the end, is no slide)
   const paint = () => { fill.style.width = bar.value + "%"; };
-  const reset = () => { bar.value = 0; prev = 0; clean = true; paint(); };
-  bar.addEventListener("input", () => { const v = +bar.value; if (Math.abs(v - prev) > 25) clean = false; prev = v; paint(); });
+  const reset = () => { bar.value = 0; clean = true; paint(); };
+  bar.addEventListener("input", paint);  // a quick drag jumps many steps between two events: that is still a slide
   bar.addEventListener("keydown", () => { keys = true; });
-  bar.addEventListener("pointerdown", () => { keys = false; });
+  bar.addEventListener("pointerdown", e => { keys = false; clean = e.clientX - bar.getBoundingClientRect().left <= 56 && +bar.value <= 2; });
   bar.addEventListener("change", () => {
-    if (+bar.value >= 98 && clean) { bar.disabled = true; discloseAsk(4, "drag").then(() => { bar.disabled = false; reset(); }); }
-    else if (!keys) reset();  // let go before the end, or a jump: back to the start
+    if (+bar.value >= 98 && (clean || keys)) { bar.disabled = true; discloseAsk(4, "drag").then(() => { bar.disabled = false; reset(); }); }
+    else if (!keys) reset();  // let go before the end, or a press that did not begin on the thumb: back to the start
   });
   bar.addEventListener("blur", reset);
 })();
