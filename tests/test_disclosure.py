@@ -117,14 +117,15 @@ class Store3(unittest.TestCase):
 
 
 class Levels(unittest.TestCase):
-    def test_a_level_is_a_number_or_a_name_and_the_ceiling_is_3_with_no_flag(self):
+    def test_a_level_is_a_number_or_a_name_and_the_ceiling_is_4_with_no_flag(self):
         self.assertEqual([disclosure.level_of(x) for x in ("0", 2, " 4 ", "private", "Handles", "9", "", None, "x")],
                          [0, 2, 4, 4, 2, None, None, None, None])
-        self.assertEqual(disclosure.ceiling(env={}), 3)
+        self.assertEqual(disclosure.ceiling(env={}), 4, "no switch: the slide is the only key")
+        self.assertEqual(disclosure.ceiling(env={disclosure.ENV: "3"}), 3, "a flag or a variable only lowers it")
         self.assertEqual(disclosure.ceiling(env={disclosure.ENV: "4"}), 4)
         self.assertEqual(disclosure.ceiling(4, env={}), 4)
         self.assertEqual(disclosure.ceiling(2, env={disclosure.ENV: "4"}), 2, "the flag beats the environment")
-        self.assertEqual(disclosure.ceiling(env={disclosure.ENV: "nonsense"}), 3)
+        self.assertEqual(disclosure.ceiling(env={disclosure.ENV: "nonsense"}), 4)
         self.assertEqual(disclosure.ceiling(0, env={}), 1, "0 is the opt-out of a profile, not a ceiling")
 
     def test_a_title_is_cut_at_2_whole_at_4_and_gone_at_1(self):
@@ -182,9 +183,10 @@ class Levels(unittest.TestCase):
 class DefaultIsLevel2(Store3):
     """TODO section 0: level 2 hides body text in every View method."""
 
-    def test_a_view_starts_at_2_under_a_ceiling_of_3(self):
+    def test_a_view_starts_at_2_under_a_ceiling_of_4(self):
         v = self.view()
-        self.assertEqual((v.level, v.gate.default, v.gate.ceiling), (2, 2, 3))
+        self.assertEqual((v.level, v.gate.default, v.gate.ceiling), (2, 2, 4))
+        self.assertEqual(self.view(disclose=3).gate.ceiling, 3)
 
     def test_no_method_gives_a_word_of_a_body_at_level_2(self):
         text = self.everything(self.view())
@@ -297,7 +299,7 @@ class Level4(Store3):
         self.assertEqual([w for w in BODIES + (TITLE_TAIL,) if w not in text], [])
 
     def test_shown_is_never_over_the_ceiling(self):
-        v = self.view()  # ceiling 3
+        v = self.view(disclose=3)
         with v.shown(4):
             self.assertEqual(v.level, 3)
             self.assertNotIn(PRIVATE_BODY, v.crumb(self.ids["t1"], 1.0)["text"])
@@ -321,8 +323,8 @@ class Gate(Store3):
     def gate(self, top=None, **kw):
         return disclosure.Gate(self.root, os.path.join(self.root, "store-x"), top=top, **kw)
 
-    def test_level_4_with_no_launch_flag_is_refused_whatever_the_page_sends(self):
-        g = self.gate()
+    def test_level_4_under_a_lowered_ceiling_is_refused_whatever_the_page_sends(self):
+        g = self.gate(3)
         for how in ("drag", "keys", "", "phrase"):
             with self.assertRaises(disclosure.Refused) as e:
                 g.ask(4, how)
@@ -410,10 +412,10 @@ class Gate(Store3):
         self.assertEqual(self.log()[0]["store"], "/a store/with spaces")
 
     def test_the_state_says_which_levels_this_process_may_show(self):
-        st = self.gate().state()
+        st = self.gate(3).state()
         self.assertEqual([(l["level"], l["allowed"], l["confirm"]) for l in st["levels"]],
                          [(1, True, False), (2, True, False), (3, True, False), (4, False, True)])
-        self.assertEqual(self.gate(4).state()["levels"][-1]["allowed"], True)
+        self.assertEqual(self.gate().state()["levels"][-1]["allowed"], True, "no switch: the slide is enough")
 
 
 class Server(Store3):
@@ -465,10 +467,10 @@ class Server(Store3):
         self.assertEqual((code, got["shown"]), (200, 2))
         self.assertNotIn(PRIVATE_BODY, got["text"])
         code, st = self.call("disclosure")
-        self.assertEqual((code, st["level"], st["ceiling"], st["default"]), (200, 2, 3, 2))
+        self.assertEqual((code, st["level"], st["ceiling"], st["default"]), (200, 2, 4, 2))
 
-    def test_a_server_with_no_flag_refuses_level_4_and_says_how_to_allow_it(self):
-        self.serve()
+    def test_a_server_with_a_lowered_ceiling_refuses_level_4(self):
+        self.serve(disclose=3)
         code, got = self.call("disclosure", {"level": 4, "how": "drag"})
         self.assertEqual(code, 403)
         self.assertIn("--disclose 4", got["error"])
@@ -477,10 +479,10 @@ class Server(Store3):
         code, got = self.call("disclosure", {"level": 4, "how": "drag", "ceiling": 4, "top": 4, "disclose": 4})
         self.assertEqual(code, 403, "no request raises the ceiling")
 
-    def test_the_flag_and_the_drag_unlock_one_page_and_a_line_is_written(self):
-        self.serve(disclose=4)
+    def test_the_drag_alone_unlocks_one_page_and_a_line_is_written(self):
+        self.serve()  # no flag
         code, got = self.call("disclosure", {"level": 4, "how": ""})
-        self.assertEqual(code, 403, "the flag alone is not enough")
+        self.assertEqual(code, 403, "an ask with no hand is not enough")
         code, got = self.call("disclosure", {"level": 4, "how": "drag"})
         self.assertEqual((code, got["level"]), (200, 4))
         grant = got["grant"]

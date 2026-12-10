@@ -1359,7 +1359,7 @@ class View(Reader):
 
     def __init__(self, root, clock=time.time, hide=None, disclose=None):
         """Open a store to read: see Reader. clock: the time of the glow (heat) of a crumb. disclose: the ceiling of the
-        disclosure of this view, from the flag that started the viewer (None: BREADCRUMBS_DISCLOSE, else 3)."""
+        disclosure of this view, from the flag that started the viewer (None: BREADCRUMBS_DISCLOSE, else 4)."""
         super().__init__(root, hide)
         self.base = scopes.base_of(root)  # the logs (ace.log, usage.log) are the base's, not a scope's: a scope reads them from here
         self.clock = clock
@@ -2225,9 +2225,9 @@ def make_server(root, port=8765, host="127.0.0.1", disclose=None):
     the selected harness's own settings. The View hides the sessions and profile that opted out of visualization.
 
     disclose: the ceiling of what this server shows (the flag --disclose of the command that starts it; None:
-    BREADCRUMBS_DISCLOSE, else 3). Every request is answered at the level of its page: the grant that it sends as `d`,
+    BREADCRUMBS_DISCLOSE, else 4). Every request is answered at the level of its page: the grant that it sends as `d`,
     else the default (2: handles and titles, no body text). A page asks for a level with POST /api/disclosure
-    {level, how}; level 4 is granted only under a ceiling of 4 and with how "drag" (the bar of the page).
+    {level, how}; level 4 is granted only under a ceiling of 4 (the default) and with how "drag" (the bar of the page).
     """
     view, key, routes = View(root, hide=hide_of(root), disclose=disclose), token(root), {**API, **EXPLORER_API}
 

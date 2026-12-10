@@ -26,9 +26,9 @@ def _draws(run):
     return guarded
 
 
-DISCLOSE = ("how much a view may show: 1 structure, 2 handles and titles, 3 the text of public crumbs (the most with no "
-            "flag), 4 private text too. A view starts at 2 whatever this says; 4 also needs the drag bar of the view. "
-            "Or set BREADCRUMBS_DISCLOSE")
+DISCLOSE = ("how much a view may show: 1 structure, 2 handles and titles, 3 the text of public crumbs, 4 private text too (the "
+            "default; 4 is shown only after the drag bar of the view). A view starts at 2 whatever this says. Give a lower "
+            "level to keep a viewer from ever showing more. Or set BREADCRUMBS_DISCLOSE")
 
 
 def _add_disclose(p):

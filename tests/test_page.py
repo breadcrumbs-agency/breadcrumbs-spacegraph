@@ -100,6 +100,7 @@ class PageCase(unittest.TestCase):
 
 
 class DefaultLevel(PageCase):
+    DISCLOSE = 3  # a launch that lowered the ceiling
     def test_the_page_starts_at_level_2_and_holds_no_word_of_a_body(self):
         tab = self.open()
         self.assertEqual(tab.js("[DISCLOSE.level, DISCLOSE.ceiling, GRANT]"), [2, 3, ""])
@@ -128,14 +129,14 @@ class DefaultLevel(PageCase):
         tab.wait("!$('disclose-panel').hidden")
         self.no_errors()
 
-    def test_level_4_is_not_offered_and_the_panel_says_what_it_takes(self):
+    def test_level_4_is_not_offered_under_a_lowered_ceiling(self):
         tab = self.open()
         tab.click_on("#disclose")
         tab.wait("!$('disclose-panel').hidden && $('disclose-levels').children.length === 3")
         self.assertTrue(tab.js("$('disclose-four').hidden"))
         self.assertIsNone(tab.box("#disclose-slide"), "no bar to slide")
         text = tab.js("$('disclose-four-no').innerText")
-        self.assertIn("--disclose 4", text)
+        self.assertIn("lower ceiling", text)
         self.assertIn(disclosure.ENV, text)
         got = tab.js("discloseAsk(4, 'drag').then(() => [DISCLOSE.level, $('disclose-status').innerText])")
         self.assertEqual(got[0], 2, "the server refuses whatever the page sends")
@@ -176,7 +177,7 @@ class DefaultLevel(PageCase):
 
 
 class LevelFour(PageCase):
-    DISCLOSE = 4
+    DISCLOSE = None  # no switch: the slide is the only key
 
     def slide(self, tab, to=1.0):
         tab.click_on("#disclose")
@@ -187,7 +188,7 @@ class LevelFour(PageCase):
     def test_the_drag_bar_unlocks_private_text_with_a_banner_and_a_line_in_the_log(self):
         tab = self.open()
         before = len(self.log())
-        self.assertEqual(tab.js("[DISCLOSE.level, DISCLOSE.ceiling]"), [2, 4], "the flag is the ceiling: the page still starts at 2")
+        self.assertEqual(tab.js("[DISCLOSE.level, DISCLOSE.ceiling]"), [2, 4], "no switch: the ceiling is 4 and the page still starts at 2")
         b, path = self.slide(tab)
         self.assertGreaterEqual(b["h"], 44, "a finger can hold the bar")
         self.shot("level4-drag-bar")

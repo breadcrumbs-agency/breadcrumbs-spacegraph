@@ -16,15 +16,16 @@ Two numbers decide the level of an answer, and the server holds both:
 
   the ceiling   the most that this process may show. It is set where the viewer starts and nowhere else: `--disclose N` of
                 serve, open, term and spacegraph, or BREADCRUMBS_DISCLOSE=N for a process that embeds a View (a dashboard).
-                With neither it is 3: private text is never one click away.
+                With neither it is 4: the drag bar is the only key. A flag or the variable only LOWERS the ceiling (a
+                shared screen, a dashboard): it is never needed to reach level 4.
   the level     what a page (or a terminal viewer) shows now: 2 until it asks for another one. A page asks with `ask`; the
                 answer is a grant, a random word that the page sends with each request (`d=`). A grant is of one page: a
                 second tab, a reload and a restart of the server all start at 2 again. A grant above the default runs out
                 (BREADCRUMBS_DISCLOSE_TTL seconds, 900 unless set), and the view is at 2 again.
 
-Level 4 needs both keys: the ceiling of the launch, and a confirmation by hand in the view: the drag bar of the page (slide
-to unlock; a finger can do it) or the arrow keys of the terminal viewer. No phrase is typed. A page cannot raise the
-ceiling: there is no request that does.
+Level 4 needs a confirmation by hand in the view: the drag bar of the page (slide to unlock; a finger can do it) or the
+arrow keys of the terminal viewer. No phrase is typed and no launch switch is needed. A launch that lowered the ceiling
+keeps level 4 off, and a page cannot raise it: there is no request that does.
 
 Each ask writes one line to <home>/disclosure.log, the granted ones and the refused ones: the time, the process, the store,
 the level before and the level asked, the ceiling, how it was confirmed, who asked, and whether it was granted. <home> is
@@ -50,7 +51,7 @@ WHAT = {
     PRIVATE: "The text of private crumbs, word for word.",
 }
 DEFAULT = HANDLES       # what a view shows until it is asked for another level
-CEILING = PUBLIC        # the ceiling of a process that was started with no flag
+CEILING = PRIVATE       # the ceiling of a process that was started with no flag: the slide is the only key
 ENV, ENV_TTL = "BREADCRUMBS_DISCLOSE", "BREADCRUMBS_DISCLOSE_TTL"
 TTL = 900.0             # seconds that a grant above the default lasts
 LOG = "disclosure.log"
@@ -78,7 +79,7 @@ def level_of(value, default=None):
 
 
 def ceiling(flag=None, env=os.environ):
-    """The ceiling of this process: the flag of the command line, else BREADCRUMBS_DISCLOSE, else 3. Never under 1: level 0
+    """The ceiling of this process: the flag of the command line, else BREADCRUMBS_DISCLOSE, else 4. Never under 1: level 0
     is the opt-out of a profile, and a viewer that may show nothing does not start."""
     top = level_of(flag)
     if top is None:

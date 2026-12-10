@@ -816,7 +816,7 @@ api("harness", {h: HASH.get("h") || ARG.get("h") || ""}).then(showHarness).catch
 // started with the flag for it, and a hand confirms it: the bar is dragged from its start to its end. Nothing is typed.
 const DL_ICON = {shut: '<rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>',
   open: '<rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.6-1.3"/>'};
-let DISCLOSE = {level: 2, name: "handles", default: 2, ceiling: 3, until: null, now: 0, levels: [], log: []}, discloseSkew = 0;
+let DISCLOSE = {level: 2, name: "handles", default: 2, ceiling: 4, until: null, now: 0, levels: [], log: []}, discloseSkew = 0;
 const mmss = n => Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
 function discloseLeft() {  // the seconds until the grant of this page runs out (null: it does not)
   return DISCLOSE.until ? Math.max(0, Math.round(DISCLOSE.until - (Date.now() / 1000 + discloseSkew))) : null;
@@ -874,7 +874,7 @@ function discloseShow() {
   const four = d.levels.find(l => l.level === 4), may = !!(four && four.allowed);
   $("disclose-four").hidden = !may || d.level >= 4;
   $("disclose-four-no").hidden = may;
-  $("disclose-four-no").textContent = may ? "" : `Level 4 (private text) is off in this viewer. It takes two keys: start the viewer with ${d.flag || "--disclose 4"} (or ${d.env || "BREADCRUMBS_DISCLOSE"}=4), then slide the bar that shows here.`;
+  $("disclose-four-no").textContent = may ? "" : `Level 4 (private text) is off in this viewer: it was started with a lower ceiling (${d.env || "BREADCRUMBS_DISCLOSE"} or a --disclose flag). Start it without one to get the slide bar.`;
   $("disclose-lock").hidden = d.level <= d.default;
   $("disclose-lock").textContent = "Lock now: back to level " + d.default;
 }
